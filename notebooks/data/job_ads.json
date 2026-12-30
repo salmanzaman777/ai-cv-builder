@@ -1,0 +1,50 @@
+{
+ "job_ads": [
+  {
+   "name": "cloud-operations-manager",
+   "text": "Cloud Operations Manager, Northwind Telecom (made up), Karachi\nWe are looking for a manager to run our cloud platform team.\nRequired: experience leading a team, at least one completed cloud migration, ownership of a budget, hands-on AWS, and current security clearance.\nNice to have: Power BI and Arabic.\nYou will plan migrations, manage suppliers, and report uptime and cost to the CTO each month."
+  },
+  {
+   "name": "accounts-assistant",
+   "text": "Accounts Assistant at Fernhill Foods (made up), Lahore. Full time.\nYou must have two years in accounts payable, good Excel, and a degree or diploma in accounting. Knowledge of QuickBooks is an advantage.\nYour work: enter supplier invoices, match purchase orders, prepare weekly payment runs and answer supplier questions. You will report to the finance manager."
+  },
+  {
+   "name": "data-analyst",
+   "text": "Data Analyst, Brightwater Retail (made up). Hybrid, Manchester.\nWhat you will do: build weekly sales dashboards, clean data from three store systems and explain trends to store managers.\nWhat we need: SQL, one dashboard tool such as Tableau or Power BI, statistics to degree level, and clear writing.\nBonus points for Python and for experience in retail."
+  },
+  {
+   "name": "staff-nurse",
+   "text": "Staff Nurse, Medical Ward, St Alder Hospital (made up)\nEssential: registered nurse with a valid licence, one year on an acute ward, medication administration, and basic life support certificate.\nDesirable: mentoring students, electronic patient records.\nShifts include nights and weekends. You will care for up to eight patients and hand over to the next team."
+  },
+  {
+   "name": "junior-python-developer",
+   "text": "Junior Python Developer - Pebble Labs (made up) - Remote\nPebble Labs builds booking software for small clinics. Join a team of five.\nRequirements: Python, Git, basic SQL, and one project you can show us. Degree not needed.\nIt would be great if you know FastAPI, Docker or automated testing.\nYou will fix bugs, write small features and tests, and join our daily call."
+  },
+  {
+   "name": "logistics-coordinator",
+   "text": "LOGISTICS COORDINATOR. Harbour Freight Lines (made up), Port Qasim.\nMust: 3+ years coordinating road transport, scheduling drivers, stock control, spoken Urdu and English. Forklift licence preferred. SAP preferred.\nResponsibilities: plan daily routes, track 40 vehicles, handle customs papers, report delays. Salary by experience. Apply with your CV."
+  },
+  {
+   "name": "marketing-lead",
+   "text": "Senior Digital Marketing Lead | Oakline Homes (made up)\nWe need someone with 7 years in digital marketing who has managed paid search budgets, run SEO, led two or more people, and reported to directors.\nHubSpot and Google Analytics are what we use, so you should know both. Interior design interest is a nice extra.\nOwn the yearly plan, brief two agencies and grow qualified leads."
+  },
+  {
+   "name": "primary-teacher",
+   "text": "Primary Teacher (Year 4), Willow Lane School (made up)\nThe school seeks a caring class teacher from April. Applicants must hold a teaching qualification and have classroom experience with children aged 7 to 11. Strong planning and behaviour management are required.\nExperience with special educational needs is welcome. The teacher will plan lessons, assess progress and meet parents each term."
+  },
+  {
+   "name": "waiter-short",
+   "text": "Waiter wanted for a busy family restaurant, The Copper Pan (made up), Islamabad. Evening shifts, five days a week. You should be polite and quick, and able to carry plates and use a card machine. Previous restaurant work is preferred but we can train you. A young man is preferred. Call in with your CV."
+  },
+  {
+   "name": "ai-governance-manager",
+   "text": "AI Governance Manager, Meridian Bank (made up), Riyadh or remote\nRole purpose: set up and run the bank's AI governance programme.\nMinimum requirements: 10 years in IT governance or risk; knowledge of ISO 42001 or a similar AI standard; model risk assessments; writing policy for senior committees; CISA or CRISC.\nPreferred: banking regulation in the Gulf, Arabic, experience with generative AI projects.\nKey duties: keep the AI inventory, review high-risk uses, train staff, report to the risk committee every quarter."
+  }
+ ],
+ "not_job_ads": [
+  {
+   "name": "recipe",
+   "text": "Lemon drizzle cake. Heat the oven to 180 degrees. Beat 225 g of butter with 225 g of sugar until pale, then add four eggs one at a time. Fold in the flour and the zest of one lemon. Bake for 45 minutes. Mix lemon juice with sugar and pour it over the warm cake. Leave it in the tin until cool, then slice and serve with tea."
+  }
+ ]
+}

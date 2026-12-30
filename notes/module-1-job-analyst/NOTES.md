@@ -1,0 +1,42 @@
+# Module 1: Job analyst
+
+Claude wrote the code and these notes for me. I reviewed them, and I commit and push every change myself.
+
+## What it does
+
+It reads a job ad and makes a clean list: the role, the company, the duties, and what the employer needs. Each need is a must-have or a nice-to-have. Every later agent uses this list.
+
+## How it works
+
+1. The job text is wrapped in markers, so the AI treats it as text to read and not as orders.
+2. Gemma 4 sends back the list in a fixed format.
+3. Code checks the format. If it is wrong, the AI gets one more try. Then the app stops with a clear error.
+4. Code removes repeats and puts must-haves first.
+
+## Main files
+
+- `app/agents/job_analyst.py`: the agent
+- `app/prompts/job_analyst.v1.md`: its instructions
+- `app/llm.py`: the only file that talks to the AI
+- `app/config.py`: all limits and settings
+
+## My choices
+
+- **Gemma 4 on Cloudflare:** it is free and needs no bank card.
+- **One repair only:** more tries cost time and free units.
+- **Age, gender, religion and looks are ignored:** they have no place in a CV.
+
+## Tests
+
+12 tests pass with a stand-in for the AI. The real AI has not run yet. I add that result here after the first check.
+
+## Questions I may be asked
+
+**Why check the reply if the AI already knows the format?**
+An AI can still get it wrong. A small check here stops a wrong list from spoiling the whole CV.
+
+**What if someone pastes a recipe?**
+The agent says it is not a job ad, and the app asks for the right text.
+
+**What would I improve next?**
+Reading the job straight from a web link.

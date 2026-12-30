@@ -221,3 +221,12 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# This project
+.env.*
+!.env.example
+.deepeval/
+.vercel/
+node_modules/
+.claude/settings.local.json
+.claude/worktrees/
