@@ -1,0 +1,460 @@
+"""The map of steps. Code picks the path and stops both loops; the agents only read and write."""
+
+import logging
+import operator
+import time
+from typing import Annotated, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+
+from app import config, interview
+from app.agents import fact_checker, interviewer, job_analyst, letter_writer, writer
+from app.facts import keep_proven
+from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret
+from app.llm import ModelClient, Reply
+from app.parsing.privacy import hide_contact
+from app.rendering.document import build_document, drop_last_line
+from app.rendering.pdf import most_pages
+from app.schemas import Claim, Fact, JobProfile, Match, Topic, Verdict
+from app.scoring.ats import score
+from app.scoring.changes import change_log
+from app.scoring.side_by_side import side_by_side
+
+log = logging.getLogger("cv.graph")
+OFF_TOPIC = "I can only help with your CV for this job. Here is the question again."
+
+
+class State(TypedDict, total=False):
+    """Everything one run knows. Private text sits inside dicts and lists, so it is encrypted."""
+
+    given: dict  # job text, CV text without contact details, contact details
+    job: dict  # JobProfile
+    facts: list[dict]  # Fact
+    matches: list[dict]  # Match
+    topics: list[dict]  # Topic
+    turn: dict  # the question on the screen and the last answer
+    chat: Annotated[list, operator.add]  # finished questions and answers
+    questions_asked: int  # stops at 12
+    tries: int  # stops at 3
+    draft: list[dict]  # lines that passed
+    pending: list[dict]  # lines waiting for a check
+    failed: list[dict]  # lines that failed this round, with the reason
+    verdicts: Annotated[list, operator.add]  # Verdict
+    report: dict  # score, change log, removed lines
+    letter: dict  # the cover letter, only when the candidate asks for one
+    activity: Annotated[list, operator.add]  # what each agent did, for the panel
+
+
+# ---------------------------------------------------------------- Which way next?
+
+
+def pick_path(s: State) -> list[str]:
+    """The input decides. With a CV, the job and the CV are read side by side."""
+    if s["given"].get("cv_text"):
+        return ["analyze_job", "read_cv"]
+    return ["analyze_job"]
+
+
+def after_job(s: State) -> str:
+    """Stop here if the text is not a job description."""
+    return "match" if s["job"]["is_job_ad"] else END
+
+
+def units_spent(s: State) -> float:
+    """What this CV has cost so far, in Cloudflare units."""
+    return sum(step.get("units", 0) for step in s.get("activity", []))
+
+
+def next_step(s: State) -> str:
+    """Ask again only if a question is left and fewer than 12 were asked."""
+    more = bool(s["turn"].get("question")) and units_spent(s) < config.UNITS_PER_CV * 0.7
+    return "ask" if more and s["questions_asked"] < config.MAX_QUESTIONS else "sum_up"
+
+
+def after_check(s: State) -> str:
+    """Failed lines go back to the Writer, three tries at most. Then code removes them."""
+    if not s["failed"]:
+        return "ats_score"
+    again = s["tries"] < config.MAX_WRITER_TRIES and units_spent(s) < config.UNITS_PER_CV
+    return "write" if again else "remove_lines"
+
+
+def after_score(s: State) -> str:
+    """The CV is ready. Go on only if the candidate asked for a cover letter."""
+    return "write_letter" if s.get("letter", {}).get("wanted") else END
+
+
+def after_letter_check(s: State) -> str:
+    """The same rule as for the CV: three tries, then the failed sentences are left out."""
+    letter = s["letter"]
+    again = letter["tries"] < config.MAX_WRITER_TRIES and units_spent(s) < config.UNITS_PER_CV
+    return "write_letter" if letter["failed"] and again else "finish_letter"
+
+
+# ---------------------------------------------------------------- The steps
+
+
+def ask(s: State) -> dict:
+    """Pause for the candidate. No model call may stand here: a paused step runs again."""
+    reply = interrupt({"question": s["turn"]["question"]})
+    return {"turn": {**s["turn"], "answer": reply.get("answer", ""), "stop": reply.get("stop", False)},
+            "questions_asked": s["questions_asked"] + 1}
+
+
+def review(s: State) -> dict:
+    """Pause until the candidate confirms the facts and presses Generate."""
+    return review_step(s, interrupt({"review": True}))
+
+
+def review_step(s: State, kept: dict) -> dict:
+    """Take the confirmed facts and start the writing loop from zero."""
+    return {"facts": kept["facts"], "given": {**s["given"], "contact": kept["contact"]},
+            "turn": {}, "tries": 0, "draft": [], "failed": [], "report": {}, "letter": {}}
+
+
+def remove_lines(s: State) -> dict:
+    """Leave out every line that still fails when the tries are used up."""
+    removed = [f["claim"]["text"] for f in s["failed"]]
+    return {"failed": [], "report": {"removed": removed},
+            "activity": [_code_step("Line remover", f"Removed {len(removed)} line(s) that kept failing")]}
+
+
+def ats_score(s: State) -> dict:
+    """Fit the CV on two pages, score it, and for path B list what changed."""
+    facts, draft = _facts(s), [Claim(**{k: v for k, v in c.items() if k != "place"}) for c in s["draft"]]
+    job, matches = JobProfile(**s["job"]), [Match(**m) for m in s["matches"]]
+    given, shortened = s["given"], 0
+    document = build_document(draft, facts, given["contact"])
+    pages = most_pages(document)
+    while pages > 2 and (shorter := drop_last_line(draft, facts)):
+        draft, shortened = shorter, shortened + 1
+        document = build_document(draft, facts, given["contact"])
+        pages = most_pages(document)
+    after = score(job, document.text(), pages=pages, simple_layout=True, has_contact=bool(document.contact))
+    old = given.get("old_file")
+    before = score(job, given["cv_text"], pages=old["pages"], simple_layout=old["simple_layout"],
+                   has_contact=old["has_contact"]) if old else None
+    must = [m for m in matches if m.must_have]
+    report = {
+        "removed": s.get("report", {}).get("removed", []),
+        "score_after": after, "score_before": before, "pages": pages, "shortened": shortened,
+        "changes": change_log(draft, facts, matches) if old else [],
+        "side_by_side": side_by_side(draft, facts, matches) if old else [],
+        "weak_match": interview.is_weak_match(matches),
+        "must_matched": sum(m.status == "matched" for m in must), "must_total": len(must),
+        "document": document.model_dump(),
+    }
+    said = f"{before['total']} before, {after['total']} after" if before else f"{after['total']} of 100"
+    return {"draft": [c.model_dump() for c in draft], "report": report,
+            "activity": [_code_step("ATS score", said)]}
+
+
+def letter_step() -> dict:
+    """What the state needs before a cover letter can be written."""
+    return {"letter": {"wanted": True, "tries": 0, "draft": [], "pending": [], "failed": [], "verdicts": []}}
+
+
+def finish_letter(s: State) -> dict:
+    """Join the sentences that passed. A paragraph with no proof about the person is left out."""
+    letter, job, body = s["letter"], s["job"], []
+    for number in range(1, 5):
+        lines = [line for line in letter["draft"] if line["paragraph"] == number]
+        if any(line["about"] == "me" for line in lines):
+            body.append(" ".join(line["text"] for line in lines))
+    removed = [f["line"]["text"] for f in letter["failed"]]
+
+    def as_in_the_ad(text: str) -> str:
+        return text if is_quoted_from(text, s["given"]["job_text"]) else ""
+
+    said = f"{len(body)} paragraph(s), removed {len(removed)} sentence(s)"
+    return {"letter": {"wanted": False, "body": body, "removed": removed, "verdicts": letter["verdicts"],
+                       "role": as_in_the_ad(job["role"]), "company": as_in_the_ad(job.get("company", ""))},
+            "activity": [_code_step("Cover letter", said)]}
+
+
+class Steps:
+    """The steps that call a model. The client is passed in, so tests can use a stand-in."""
+
+    def __init__(self, model: ModelClient):
+        self.model = model
+
+    async def analyze_job(self, s: State) -> dict:
+        """Agent 1 lists what the employer wants."""
+        reply = await job_analyst.analyze_job(self.model, s["given"]["job_text"])
+        job = reply.data
+        must = sum(n.must_have for n in job.needs)
+        said = (f"{must} must-haves, {len(job.needs) - must} nice-to-haves" if job.is_job_ad
+                else "This is not a job description")
+        return {"job": job.model_dump(), "questions_asked": 0, "tries": 0,
+                "activity": [_step("Job analyst", said, reply)]}
+
+    async def read_cv(self, s: State) -> dict:
+        """Agent 2, path B only: list the facts in the CV."""
+        text = s["given"]["cv_text"]
+        reply = await interviewer.read_cv(self.model, text)
+        facts, _, dropped = keep_proven(reply.data, text, "cv", "CV", [])
+        said = f"Read {len(facts)} facts from the CV"
+        if dropped:
+            said += f", dropped {len(dropped)} that were not word for word"
+        return {"facts": [f.model_dump() for f in facts], "activity": [_step("Interviewer", said, reply)]}
+
+    async def match(self, s: State) -> dict:
+        """Compare the job with the facts and plan the interview."""
+        job, facts = JobProfile(**s["job"]), _facts(s)
+        matches = interview.first_matches(job)
+        steps = []
+        if s["given"].get("cv_text"):
+            matches, reply = await self._compare(matches, facts, job)
+            topics = interview.topics_for_old_cv(matches)
+            steps = [_step("Interviewer", _match_words(matches), reply)]
+        else:
+            topics = interview.topics_for_new_cv(matches)
+            steps = [_code_step("Interview plan", f"{len(topics)} topics, at most {config.MAX_QUESTIONS} questions")]
+        return {"facts": [f.model_dump() for f in facts], "matches": [m.model_dump() for m in matches],
+                "topics": [t.model_dump() for t in topics], "turn": _turn(interview.first_open(topics)),
+                "activity": steps}
+
+    async def save_answer(self, s: State) -> dict:
+        """Agent 2 turns the answer into facts and writes the next question."""
+        turn = s["turn"]
+        if turn.get("stop"):
+            return {"turn": {}, "activity": [_code_step("Interview", "The candidate pressed That is enough")]}
+        facts, matches = _facts(s), [Match(**m) for m in s["matches"]]
+        topics = [Topic(**t) for t in s["topics"]]
+        topic = next(t for t in topics if t.id == turn["topic"])
+        topic.asked += 1
+        allowed = topic.asked < config.MAX_ASKS_PER_TOPIC
+        number = s["questions_asked"]
+        answer = hide_contact(turn["answer"], s["given"]["contact"].get("name", ""))
+        earlier = [c["question"] for c in s.get("chat", [])] + [turn["question"]]
+        reply = await interviewer.read_answer(
+            self.model, role=s["job"]["role"], matches=matches, facts=facts, topic=topic,
+            open_topics=[t for t in topics if t.open and t.id != topic.id],
+            question=turn["question"], answer=answer, follow_up_allowed=allowed,
+            earlier_questions=earlier,
+        )
+        read = reply.data
+        new, needs, _ = ([], {}, []) if read.answer_is == "off_topic" else keep_proven(
+            read.found, answer, "answer", f"Question {number}", facts, asked=turn["question"])
+        matches = _add_matches(matches, needs)
+        stay = allowed and (read.answer_is == "off_topic" or (
+            read.follow_up and read.answer_is in ("vague", "dont_have")))
+        closed = set(read.closed_topics) | (set() if stay else {topic.id})
+        closed -= {topic.id} if stay else set()
+        # What the model expected to ask about next, before code adds what the facts settled.
+        expected = topic if stay else next((t for t in topics if t.open and t.id not in closed), None)
+        topics = interview.close_topics(topics, closed, matches)
+        following = topic if stay else interview.first_open(topics)
+        if read.answer_is == "off_topic" and stay:
+            next_turn = {**_turn(topic), "question": turn["question"], "note": OFF_TOPIC}
+        else:
+            next_turn = _turn(following)
+            same = following and expected and following.id == expected.id
+            if same and interviewer.usable(read.question, earlier):
+                next_turn |= {"question": read.question,
+                              "why": "" if leaks_secret(read.why) else read.why}
+        said = f"Question {number}: saved {len(new)} fact(s)"
+        if read.answer_is != "clear":
+            said += {"vague": ", the answer was short", "dont_have": ", accepted that it is missing",
+                     "off_topic": ", the reply was not about the CV"}[read.answer_is]
+        return {
+            "facts": [f.model_dump() for f in [*facts, *new]],
+            "matches": [m.model_dump() for m in matches], "topics": [t.model_dump() for t in topics],
+            "turn": next_turn,
+            "chat": [{"question": turn["question"], "why": turn.get("why", ""), "answer": turn["answer"],
+                      "saved": [f.id for f in new]}],
+            "activity": [_step("Interviewer", said, reply)],
+        }
+
+    async def sum_up(self, s: State) -> dict:
+        """After the last answer, compare the job with every fact once more."""
+        if not s["questions_asked"]:
+            return {"turn": {}}
+        matches, reply = await self._compare(
+            [Match(**m) for m in s["matches"]], _facts(s), JobProfile(**s["job"]))
+        return {"turn": {}, "matches": [m.model_dump() for m in matches],
+                "activity": [_step("Interviewer", _match_words(matches), reply)]}
+
+    async def write(self, s: State) -> dict:
+        """Agent 3 writes the lines, or new versions of the ones that failed."""
+        facts = [f for f in _facts(s) if f.confirmed]
+        attempt = s["tries"] + 1
+        reply = await writer.write_lines(
+            self.model, JobProfile(**s["job"]), [Match(**m) for m in s["matches"]], facts,
+            s["failed"] or None)
+        lines = [c.model_dump() for c in reply.data.lines if not leaks_secret(c.text)]
+        places = [f["claim"]["place"] for f in s["failed"]]
+        for number, line in enumerate(lines):
+            line["place"] = places[min(number, len(places) - 1)] if places else number
+        return {"pending": lines, "tries": attempt,
+                "activity": [_step("Writer", f"Try {attempt}: wrote {len(lines)} lines", reply)]}
+
+    async def check(self, s: State) -> dict:
+        """Code compares each line first. Agent 4 judges what is left."""
+        facts = {f.id: f for f in _facts(s) if f.confirmed}
+        job, attempt = JobProfile(**s["job"]), s["tries"]
+        verdicts: list[Verdict] = []
+        good, failed, to_judge = [], [], []
+
+        def decide(line: dict, claim: Claim, ok: bool, reason: str, by: str) -> None:
+            verdicts.append(Verdict(claim=claim.text, fact_ids=claim.fact_ids, supported=ok,
+                                    reason=reason, by=by, attempt=attempt))
+            good.append(line) if ok else failed.append({"claim": line, "reason": reason})
+
+        for line in s["pending"]:
+            claim = Claim(**{k: v for k, v in line.items() if k != "place"})
+            problem = check_claim(claim, facts, job)
+            if problem:
+                decide(line, claim, False, problem, "code")
+            else:
+                to_judge.append((line, claim))
+        steps = [_code_step("Code check", f"Refused {len(failed)} of {len(s['pending'])} lines")]
+        if to_judge:
+            reply = await fact_checker.check_lines(self.model, [c for _, c in to_judge], facts)
+            given = {v.line: v for v in reply.data.verdicts}
+            for number, (line, claim) in enumerate(to_judge, 1):
+                verdict = given.get(number)
+                decide(line, claim, bool(verdict and verdict.supported),
+                       verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
+            wrong = sum(not v.supported for v in verdicts if v.by == "fact_checker")
+            steps.append(_step("Fact-Checker", f"Refused {wrong} of {len(to_judge)} lines", reply))
+        draft = sorted([*s["draft"], *good], key=lambda line: line["place"])
+        return {"draft": draft, "pending": [], "failed": failed,
+                "verdicts": [v.model_dump() for v in verdicts], "activity": steps}
+
+    async def write_letter(self, s: State) -> dict:
+        """Agent 5 writes the letter, or new versions of the sentences that failed."""
+        letter, facts = s["letter"], [f for f in _facts(s) if f.confirmed and f.kind != "personal"]
+        reply = await letter_writer.write_letter(
+            self.model, JobProfile(**s["job"]), [Match(**m) for m in s["matches"]], facts, letter["failed"] or None)
+        lines = [line.model_dump() for line in reply.data.lines if not leaks_secret(line.text)]
+        places = [f["line"]["place"] for f in letter["failed"]]
+        for number, line in enumerate(lines):
+            line["place"] = places[min(number, len(places) - 1)] if places else number
+        attempt = letter["tries"] + 1
+        return {"letter": {**letter, "tries": attempt, "pending": lines, "failed": []},
+                "activity": [_step("Letter writer", f"Try {attempt}: wrote {len(lines)} sentences", reply)]}
+
+    async def check_letter(self, s: State) -> dict:
+        """The same two checks as for the CV: code first, then the Fact-Checker."""
+        letter, facts = s["letter"], {f.id: f for f in _facts(s) if f.confirmed}
+        job, verdicts, failed, passed, to_judge = JobProfile(**s["job"]), [], [], [], []
+
+        def decide(line: dict, ok: bool, reason: str, by: str) -> None:
+            verdicts.append(Verdict(claim=line["text"], fact_ids=line["fact_ids"], supported=ok, reason=reason,
+                                    by=by, attempt=letter["tries"]).model_dump())
+            passed.append(line) if ok else failed.append({"line": line, "reason": reason})
+
+        for line in letter["pending"]:
+            if line["about"] == "job":
+                problem = check_about_job(line["text"], s["given"]["job_text"])
+                decide(line, not problem, problem or "It speaks only about the job", "code")
+            elif not line["fact_ids"]:
+                decide(line, False, "It names no fact", "code")
+            else:
+                claim = Claim(section="summary", text=line["text"], fact_ids=line["fact_ids"])
+                if problem := check_claim(claim, facts, job):
+                    decide(line, False, problem, "code")
+                else:
+                    to_judge.append((line, claim))
+        steps = [_code_step("Code check", f"Letter: refused {len(failed)} of {len(letter['pending'])} sentences")]
+        if to_judge:
+            reply = await fact_checker.check_lines(self.model, [c for _, c in to_judge], facts)
+            given, before = {v.line: v for v in reply.data.verdicts}, len(failed)
+            for number, (line, _) in enumerate(to_judge, 1):
+                verdict = given.get(number)
+                decide(line, bool(verdict and verdict.supported),
+                       verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
+            steps.append(_step("Fact-Checker", f"Letter: refused {len(failed) - before} of {len(to_judge)} sentences", reply))
+        draft = sorted([*letter["draft"], *passed], key=lambda line: (line["paragraph"], line["place"]))
+        return {"letter": {**letter, "draft": draft, "pending": [], "failed": failed,
+                           "verdicts": [*letter["verdicts"], *verdicts]}, "activity": steps}
+
+    async def _compare(self, matches: list[Match], facts: list[Fact], job: JobProfile):
+        """Ask for the gap table and keep only rows and facts that exist."""
+        reply = await interviewer.compare(self.model, matches, facts, job)
+        rows, ids = {r.need: r for r in reply.data.matches}, {f.id for f in facts}
+        result = []
+        for m in matches:
+            row = rows.get(m.id)
+            if row is None:
+                result.append(m)
+                continue
+            proof = [i for i in row.fact_ids if i in ids]
+            status = row.status if proof else "missing"  # no fact, no match
+            result.append(m.model_copy(update={
+                "status": status, "fact_ids": proof, "reason": row.reason,
+                "worth_asking": row.worth_asking and m.must_have and status != "matched"}))
+        return result, reply
+
+
+# ---------------------------------------------------------------- Small helpers
+
+
+def _facts(s: State) -> list[Fact]:
+    return [Fact(**f) for f in s.get("facts", [])]
+
+
+def _turn(topic: Topic | None) -> dict:
+    """The next question, or an empty turn when nothing is left to ask."""
+    if topic is None:
+        return {}
+    why = "The job asks for this." if topic.need else "Employers look for this first."
+    return {"topic": topic.id, "question": topic.question, "why": why}
+
+
+def _add_matches(matches: list[Match], needs: dict[str, list[str]]) -> list[Match]:
+    """A new fact that shows a need closes that gap."""
+    for fact_id, need_ids in needs.items():
+        for m in matches:
+            if m.id in need_ids:
+                m.status, m.worth_asking = "matched", False
+                m.fact_ids = [*m.fact_ids, fact_id]
+                m.reason = "Shown in an answer."
+    return matches
+
+
+def _match_words(matches: list[Match]) -> str:
+    count = {k: sum(m.status == k for m in matches) for k in ("matched", "transferable", "missing")}
+    return ", ".join(f"{n} {k}" for k, n in count.items())
+
+
+def _step(who: str, said: str, reply: Reply) -> dict:
+    """One row of the activity panel, with what the call cost."""
+    return {"who": who, "said": said, "agent": True, "at": time.time(),
+            "seconds": round(reply.seconds, 2), "tokens_in": reply.tokens_in,
+            "tokens_out": reply.tokens_out, "units": round(reply.units, 1), "repaired": reply.repaired}
+
+
+def _code_step(who: str, said: str) -> dict:
+    return {"who": who, "said": said, "agent": False, "at": time.time()}
+
+
+# ---------------------------------------------------------------- Joining it together
+
+
+def build_graph(model: ModelClient, saver=None):
+    """Connect the steps. `saver` keeps the state, so a run can stop and carry on later."""
+    steps = Steps(model)
+    g = StateGraph(State)
+    for name in ("analyze_job", "read_cv", "match", "save_answer", "sum_up", "write", "check", "write_letter", "check_letter"):
+        g.add_node(name, getattr(steps, name))
+    for name, step in (("ask", ask), ("review", review), ("remove_lines", remove_lines),
+                       ("ats_score", ats_score), ("finish_letter", finish_letter)):
+        g.add_node(name, step)
+    g.add_conditional_edges(START, pick_path, ["analyze_job", "read_cv"])
+    g.add_conditional_edges("analyze_job", after_job, ["match", END])
+    g.add_conditional_edges("match", next_step, ["ask", "sum_up"])
+    g.add_edge("ask", "save_answer")
+    g.add_conditional_edges("save_answer", next_step, ["ask", "sum_up"])
+    g.add_edge("sum_up", "review")
+    g.add_edge("review", "write")
+    g.add_edge("write", "check")
+    g.add_conditional_edges("check", after_check, ["write", "remove_lines", "ats_score"])
+    g.add_edge("remove_lines", "ats_score")
+    g.add_conditional_edges("ats_score", after_score, ["write_letter", END])
+    g.add_edge("write_letter", "check_letter")
+    g.add_conditional_edges("check_letter", after_letter_check, ["write_letter", "finish_letter"])
+    g.add_edge("finish_letter", END)
+    return g.compile(checkpointer=saver)

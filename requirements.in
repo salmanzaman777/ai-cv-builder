@@ -4,3 +4,5 @@ langfuse
 python-docx
 pypdf
 reportlab
+langgraph
+tenacity<9.2  # Google's library, which the judge uses, needs this
