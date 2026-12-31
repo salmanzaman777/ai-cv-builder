@@ -10,6 +10,7 @@ It is being built in modules. Each module has its own notes.
 | 2. Interview | Reading a CV, privacy and the questions | [NOTES.md](notes/module-2-interview/NOTES.md) |
 | 3. Writer and files | CV lines, the score, PDF and Word in three designs | [NOTES.md](notes/module-3-writer-and-files/NOTES.md) |
 | 4. Fact-Checker | The check of every line, the full flow and the cover letter | [NOTES.md](notes/module-4-fact-checker/NOTES.md) |
+| 5. Evaluation | 15 test cases, a judge and the comparison with one agent | [NOTES.md](notes/module-5-evaluation/NOTES.md) |
 
 ## Run the tests
 

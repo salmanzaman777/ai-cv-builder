@@ -2,3 +2,6 @@
 pytest
 pytest-asyncio
 jupyterlab
+deepeval>=4.3
+google-genai
+pillow

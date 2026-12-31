@@ -1,0 +1,41 @@
+# Runs the evaluation on the real model. Started by hand. Results are kept as a download for 30 days.
+name: Evaluation
+on:
+  workflow_dispatch:
+    inputs:
+      design: { description: "four, one or both", default: "four" }
+      cases: { description: "practice, IDs such as A1,B5, or empty for all 15", default: "practice" }
+      runs: { description: "How many runs", default: "1" }
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    env:
+      GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      DESIGN: ${{ inputs.design }}
+      CASES: ${{ inputs.cases }}
+      RUNS: ${{ inputs.runs }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -q -r requirements-dev.txt
+      - name: Plant 15 lies, for both Fact-Checker models
+        continue-on-error: true
+        run: |
+          python -m evals.check_lies
+          python -m evals.check_lies --model @cf/openai/gpt-oss-20b
+      - run: python -m evals.run_eval --design "$DESIGN" --cases "$CASES" --runs "$RUNS"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: evaluation-results
+          path: evals/results
+          retention-days: 30
