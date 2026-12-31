@@ -1,0 +1,18 @@
+# Runs every test after each push. No key is needed: the tests use a stand-in for the model.
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -q -r requirements-dev.txt
+      - run: python -m pytest -q
