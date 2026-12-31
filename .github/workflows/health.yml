@@ -1,0 +1,17 @@
+# Asks the live app every hour if it is well. That call also deletes CVs older than 7 days.
+name: Health
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  health:
+    if: vars.APP_URL != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: curl --fail-with-body --silent --show-error --retry 3 --max-time 60 "$APP_URL/health"
+        env:
+          APP_URL: ${{ vars.APP_URL }}

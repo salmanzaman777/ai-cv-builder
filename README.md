@@ -13,6 +13,7 @@ It is being built in modules. Each module has its own notes.
 | 5. Evaluation | 15 test cases, a judge and the comparison with one agent | [NOTES.md](notes/module-5-evaluation/NOTES.md) |
 | 6. API and accounts | The web API, the database, sign-up and login | [NOTES.md](notes/module-6-api-and-accounts/NOTES.md) |
 | 7. React pages | Every screen, for phone and computer | [NOTES.md](notes/module-7-react-pages/NOTES.md) |
+| 8. Go live | The public address, monitoring and the hourly check | [NOTES.md](notes/module-8-go-live/NOTES.md) |
 
 ## Run the tests
 

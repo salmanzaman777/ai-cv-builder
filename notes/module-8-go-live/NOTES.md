@@ -1,0 +1,47 @@
+# Module 8: Go live
+
+Claude wrote the code and these notes for me. I reviewed them, and I commit and push every change myself.
+
+## What it does
+
+It puts the app on a public address and shows how well it runs.
+
+## How it works
+
+1. I push to GitHub, and Vercel puts the new version online.
+2. Neon keeps the database, and Cloudflare runs the AI.
+3. Langfuse shows the time, cost and errors of each agent. It never gets CV text.
+4. GitHub checks the app every hour. The same check deletes CVs older than 7 days.
+
+## Where the keys are
+
+- **For the live app:** Vercel, Settings, Environment Variables
+- **For tests with the real AI:** GitHub, Settings, Secrets and variables, Actions
+
+No key is in the code, a file or a chat.
+
+## My choices
+
+- **Free services only:** none of them has my bank card, so there can be no surprise bill.
+- **A daily limit for each visitor:** one person cannot use up the free units for everyone.
+- **Three CVs a day are kept for the marker:** a review code opens them.
+
+## Checks on the live app
+
+| Check | Result |
+|---|---|
+| New CV from start to PDF, on a phone | to fill in |
+| Old CV from start to PDF, on a computer | to fill in |
+| Cover letter and all three designs | to fill in |
+| Langfuse shows each agent and no CV text | to fill in |
+
+## Questions I may be asked
+
+**What do I check first if the app is slow?**
+Langfuse, because it shows which agent took the time.
+
+**What happens when the free limit is used up?**
+The app says so in plain words and keeps the work. It opens again at 5 AM Karachi time.
+
+**What if an update breaks the app?**
+Vercel keeps the older versions, so I can go back to the last good one.
