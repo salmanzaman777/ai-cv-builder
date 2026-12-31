@@ -10,8 +10,9 @@ It puts the app on a public address and shows how well it runs.
 
 1. I push to GitHub, and Vercel puts the new version online.
 2. Neon keeps the database, and Cloudflare runs the AI.
-3. Langfuse shows the time, cost and errors of each agent. It never gets CV text.
-4. GitHub checks the app every hour. The same check deletes CVs older than 7 days.
+3. I start one GitHub workflow by hand, once. It makes the database tables.
+4. Langfuse shows the time, cost and errors of each agent. It never gets CV text.
+5. GitHub checks the app every hour. The same check deletes CVs older than 7 days.
 
 ## Where the keys are
 
