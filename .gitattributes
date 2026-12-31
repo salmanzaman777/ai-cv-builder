@@ -1,0 +1,7 @@
+# One way to end a line on every computer, so Windows and Linux agree.
+* text=auto eol=lf
+*.ttf binary
+*.woff2 binary
+*.pdf binary
+*.docx binary
+*.png binary

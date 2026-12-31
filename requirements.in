@@ -1,3 +1,6 @@
 pydantic
 openai
 langfuse
+python-docx
+pypdf
+reportlab
