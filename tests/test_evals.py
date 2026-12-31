@@ -105,6 +105,8 @@ async def test_a_whole_case_gives_every_measure(tmp_path, monkeypatch):
     report = run_eval.write_report()
     assert "| letter_fabrication_rate | 0.0 |" in report and "| letter_quality | 5.0 |" in report and "| B | Writer |" in report
     assert (tmp_path / "read_by_hand.csv").exists()
+    shown = run_eval.show_cases()
+    assert "=== four-1 B1" in shown and "BAD " + result["lines"][0] in shown and "letter " in shown
     (tmp_path / "labels.csv").write_text("run,case,clarity\nfour-1,B1,5\n")
     assert run_eval.agreement(tmp_path / "labels.csv") == "The judge agrees with me on 1 of 1 CVs."
 

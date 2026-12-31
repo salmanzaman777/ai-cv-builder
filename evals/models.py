@@ -81,6 +81,6 @@ class SingleAgent(PacedModel):
 
 
 def judge_settings() -> config.Settings:
-    """The judge is another model than the Writer, always on Google."""
-    names = dict.fromkeys(("judge", "candidate_judge"), JUDGE_MODEL)
+    """The judge and the simulated candidate run on another model than the agents, on Google."""
+    names = dict.fromkeys(("judge", "candidate"), JUDGE_MODEL)
     return replace(config.load_settings(), provider="google", models=names)

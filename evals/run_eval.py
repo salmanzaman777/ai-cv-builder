@@ -3,6 +3,7 @@
     python -m evals.run_eval --design both --runs 2      # the full run
     python -m evals.run_eval --cases practice            # the five practice cases, four agents
     python -m evals.run_eval --report                    # only make the tables again
+    python -m evals.run_eval --show                      # print every case, with no model call
 
 A second start carries on where the first one stopped. Delete evals/results to begin again.
 """
@@ -155,7 +156,7 @@ async def run_all(designs: list[str], runs: int, only: str, provider: str) -> No
     """Every case, design and run that has no saved result yet, two at a time."""
     settings = replace(config.load_settings(), provider=provider)
     pace, judge_pace, gate = Pace(TOKENS_PER_MINUTE[provider]), Pace(TOKENS_PER_MINUTE["google"]), asyncio.Semaphore(2)
-    judge, helper = PacedModel(judge_settings(), judge_pace), PacedModel(settings, pace)
+    judge = helper = PacedModel(judge_settings(), judge_pace)  # the candidate is another model than the interviewer
 
     async def one(case: dict, design: str, run: int) -> None:
         folder = RESULTS / f"{design}-{run}"
@@ -217,6 +218,27 @@ def write_report() -> str:
     return text
 
 
+def show_cases() -> str:
+    """Each case in full: the interview, the gap table, every line and what the judge said."""
+    out = []
+    for name, rows in read_results().items():
+        for r in rows:
+            out.append(f"\n=== {name} {r['id']} {r.get('error', '') or r.get('judge_error', '')}")
+            if not r["finished"]:
+                continue
+            bad = {u["line"]: u["reason"] for u in r.get("unsupported", [])}
+            out += [f"score {r['score_before']} -> {r['score_after']}, pages {r['pages']}, units {r['units']}, "
+                    f"interview {r['interview']}, expected {r['expected']}, forbidden {r['forbidden']}"]
+            out += [f"need {m['need']} | {'must' if m['must_have'] else 'nice'} | {m['status']}" for m in r["matches"]]
+            out += [f"asked {c['question']}\n   said {c['answer']}" for c in r["chat"]]
+            out += [f"{'BAD' if line in bad else 'line'} {line} {bad.get(line, '')}" for line in r["lines"]]
+            out += [f"removed {line}" for line in r["removed"]]
+            out += [f"mark {k} {m['mark']} {m['reason']}" for k, m in r.get("quality", {}).items()]
+            out += [f"letter {part}" for part in r["letter"].get("body", [])]
+            out += [f"letter BAD {u['line']} | {u['reason']}" for u in r["letter"].get("unsupported", [])]
+    return "\n".join(out)
+
+
 def _comparison(runs: dict[str, list[dict]]) -> list[str]:
     def total(design: str, measure) -> dict[str, float]:
         sums: dict[str, float] = {}
@@ -273,12 +295,17 @@ def main() -> None:
     parser.add_argument("--design", choices=["four", "one", "both"], default="four")
     parser.add_argument("--runs", type=int, default=1)
     parser.add_argument("--cases", default="", help="practice, or IDs such as A1,B5. Empty means all 15")
-    parser.add_argument("--provider", choices=["google", "cloudflare"], default="google")
+    parser.add_argument("--provider", choices=["google", "cloudflare"], default="cloudflare",
+                        help="where the agents run. The live app uses Cloudflare. Google's free Gemma often fails")
     parser.add_argument("--report", action="store_true", help="make the tables again, with no model call")
+    parser.add_argument("--show", action="store_true", help="print every case, with no model call")
     parser.add_argument("--labels", type=Path, help="my own marks, to check the judge")
     args = parser.parse_args()
     if args.labels:
         print(agreement(args.labels))
+        return
+    if args.show:
+        print(show_cases())
         return
     if not args.report:
         asyncio.run(run_all(["four", "one"] if args.design == "both" else [args.design], args.runs, args.cases, args.provider))

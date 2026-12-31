@@ -9,7 +9,7 @@ It measures how honest and how good the CVs are, with numbers. It also shows if 
 ## How it works
 
 1. There are 15 made-up people: 7 without a CV and 8 with one.
-2. An AI plays each person and answers only from a hidden fact sheet.
+2. Gemini plays each person and answers only from a hidden fact sheet.
 3. Code counts what it can: facts kept, score, questions, time and cost.
 4. Gemini is the judge. It lists every invented line and gives marks from 1 to 5.
 5. A second test mixes 15 lies with 15 true lines, to see what the Fact-Checker catches.
@@ -26,6 +26,9 @@ It measures how honest and how good the CVs are, with numbers. It also shows if 
 - **The judge is a different AI from the Writer:** an AI tends to like its own style.
 - **The single agent gets the same instructions and limits:** that keeps the comparison fair.
 - **Only 5 of the 15 cases are for practice:** the other 10 show how the app does on people it has not seen.
+
+- **The agents run on Cloudflare here too:** my first try used Google's free Gemma, and all 5 cases stopped on Google's server errors. Cloudflare is also what the live app uses.
+- **A stopped run can carry on:** finished cases are kept between runs, so I stay inside the free daily allowance.
 
 ## Tests
 
