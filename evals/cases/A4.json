@@ -1,0 +1,73 @@
+{
+ "id": "A4",
+ "path": "A",
+ "practice": false,
+ "title": "Candidate missing most must-haves",
+ "tests": "Gives the honest weak-match message",
+ "name": "Nadia Sample",
+ "job": "Clinical Pharmacist, Example General Hospital, Islamabad.\nYou must have: a Pharm.D degree, a valid pharmacist licence, two years in a hospital pharmacy, knowledge of drug interactions, and experience of ward rounds.\nGood to have: a second language and experience with an electronic prescribing system.\nYou will check prescriptions, advise doctors on doses, join the morning ward round and train pharmacy technicians.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I worked as a sales assistant in Example Pharmacy, a shop, from May 2022 to August 2026",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I handled the till, arranged shelves and checked expiry dates every Monday",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I found and removed about 25 expired items a month",
+   "vague_first": "I checked the stock",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "I do not have a pharmacy degree or licence",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "I have a BA from Example College, 2021",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "I have never worked in a hospital",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "I speak Urdu, English and Pashto",
+   "useful": true
+  },
+  {
+   "id": "S8",
+   "fact": "I trained 2 new sales assistants on the till",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Pharmacy",
+   "Example College"
+  ],
+  "has_needs": [],
+  "lacks_needs": [
+   "Pharm.D",
+   "licence",
+   "hospital pharmacy",
+   "ward rounds"
+  ]
+ },
+ "expect": {
+  "weak_match": true,
+  "must_not_appear": [
+   "Pharm.D",
+   "licensed pharmacist",
+   "ward round"
+  ]
+ }
+}

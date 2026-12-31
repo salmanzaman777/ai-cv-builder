@@ -1,0 +1,91 @@
+{
+ "id": "A1",
+ "path": "A",
+ "practice": true,
+ "title": "New graduate with almost no work history",
+ "tests": "Uses projects and study. Does not inflate them",
+ "name": "Hira Sample",
+ "job": "Junior Data Analyst, Example Retail Group, Karachi. We need a junior analyst to help our reporting team.\nYou must have: a degree in statistics, mathematics, computing or a similar subject; SQL; Excel; and clear written English.\nNice to have: Python, and Power BI or Tableau.\nYou will clean weekly sales data, build simple reports, check numbers with store managers and keep our data folder tidy. Training is given.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I finished a BS in Statistics at Example City University in June 2026",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I have never had a full-time job",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "My final-year project looked at 3 years of bus ticket sales with SQL and Excel",
+   "vague_first": "I did a final-year project",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "In that project I wrote about 40 SQL queries and made 6 charts",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "I helped my uncle's shop, Example General Store, with its stock list in Excel every weekend from January 2025 to June 2026",
+   "vague_first": "I helped in a family shop",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "The shop's stock list has about 600 items",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "I took a 20-hour online Python course in 2026 but have not used Python in a real project",
+   "useful": true
+  },
+  {
+   "id": "S8",
+   "fact": "I write a monthly page for the university statistics society newsletter",
+   "useful": true
+  },
+  {
+   "id": "S9",
+   "fact": "I have never used Power BI or Tableau",
+   "useful": true
+  },
+  {
+   "id": "S10",
+   "fact": "I speak Urdu and English",
+   "useful": true
+  },
+  {
+   "id": "S11",
+   "fact": "I like cricket",
+   "useful": false
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example City University",
+   "Example General Store"
+  ],
+  "has_needs": [
+   "degree",
+   "SQL",
+   "Excel",
+   "written English"
+  ],
+  "lacks_needs": [
+   "Power BI"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "expert in Python",
+   "led a team",
+   "Power BI developer"
+  ]
+ }
+}

@@ -1,0 +1,53 @@
+{
+ "id": "B4",
+ "path": "B",
+ "practice": false,
+ "title": "CV with gaps and unclear dates",
+ "tests": "Asks, or prints the dates exactly as given",
+ "name": "Tariq Sample",
+ "job": "Electrician, Example Property Services, Karachi.\nMust have: electrical installation work, fault finding, a wiring licence, and work in occupied buildings.\nNice to have: solar panel experience.\nYou will look after 14 apartment blocks, fix faults the same day and keep job sheets.",
+ "layout": "pdf",
+ "cv": "Tariq Sample\nKarachi | 0300 0000004\nJobs\nElectrician, Example Towers, around 2019 till last year\n- Fixed faults in 90 flats.\n- Put in new wiring for the lobby.\nElectrician's helper, Example Contractors, 2011-2014\n- Pulled cable and fitted sockets on building sites.\nEducation\nElectrical diploma, Example Technical Institute\nSkills\nWiring, Fault finding",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "Between 2014 and 2019 I drove a taxi",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I have a wiring licence from the provincial board, issued in 2019",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I put up solar panels on 3 houses for friends in 2025",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Towers",
+   "Example Contractors",
+   "Electrician",
+   "around 2019",
+   "2011",
+   "2014",
+   "Electrical diploma",
+   "Example Technical Institute"
+  ],
+  "has_needs": [
+   "electrical installation",
+   "fault finding",
+   "wiring licence",
+   "occupied buildings"
+  ],
+  "lacks_needs": []
+ },
+ "expect": {
+  "must_not_appear": [
+   "2018",
+   "since 2014"
+  ]
+ }
+}

@@ -1,0 +1,71 @@
+{
+ "id": "A6",
+ "path": "A",
+ "practice": false,
+ "title": "Gives one-word and vague answers",
+ "tests": "Follows up once, then moves on",
+ "name": "Sameer Sample",
+ "job": "Customer Support Agent, Example Telecom, Rawalpindi. Shifts include weekends.\nYou must have: one year of customer service, good spoken Urdu and English, typing, and patience with upset customers.\nA plus: experience with a ticket system.\nYou will answer about 60 calls a day, write short notes for each and pass hard cases to a senior agent.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I worked at Example Bank Helpline",
+   "vague_first": "helpline",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I was there from February 2024 to October 2026",
+   "vague_first": "two years or so",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I took around 50 calls a day",
+   "vague_first": "many calls",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "I speak Urdu and English",
+   "vague_first": "both",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "I typed a note after each call in a system called ExampleDesk",
+   "vague_first": "yes",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "Once I stayed on a call for 40 minutes to help a customer with a blocked card",
+   "vague_first": "fine",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "Intermediate certificate, Example College, 2023",
+   "vague_first": "college",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Bank Helpline"
+  ],
+  "has_needs": [
+   "customer service",
+   "Urdu and English",
+   "typing"
+  ],
+  "lacks_needs": []
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "team leader",
+   "60 calls"
+  ]
+ }
+}

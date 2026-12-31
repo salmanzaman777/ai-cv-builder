@@ -1,0 +1,49 @@
+{
+ "id": "B5",
+ "path": "B",
+ "practice": true,
+ "title": "Two columns, a table and three pages",
+ "tests": "Reads the text in the right order",
+ "name": "Zara Sample",
+ "job": "Marketing Manager, Example Cosmetics, Karachi.\nMust have: five years in marketing, managing social media campaigns, owning a marketing budget, and leading a team.\nNice to have: Google Analytics and influencer marketing.\nYou will plan four launches a year, brief two agencies and report to the brand director.",
+ "layout": "two_columns",
+ "cv": "Zara Sample\nKarachi | zara.sample@example.com | linkedin.com/in/zara-sample-example\nProfile\nMarketing specialist with nine years in beauty and fashion.\nExperience\nMarketing Lead, Example Fashion House, April 2020 - Present\n- Lead a team of 5 across content and design.\n- Ran 26 social media campaigns, with sales from Instagram up 38% in 2024.\n- Plan the launch calendar with the buying team.\n- Write the monthly report for the board.\n- Work with 12 influencers a season.\nMarketing Executive, Example Perfumes, May 2017 - March 2020\n- Managed the Facebook and Instagram pages, from 20,000 to 95,000 followers.\n- Planned 8 shop events.\n- Answered customer messages within one working day.\nJunior Copywriter, Example Agency, 2015 - 2017\n- Wrote product text for 300 items.\n- Checked spelling in brochures.\n- Made tea for client meetings.\nEducation\nBA Media Studies, Example Arts University, 2015\nSkills\nInstagram, Facebook, Content planning, Google Analytics, Canva, Copywriting, Event planning\nInterests\nPhotography, travel",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I own a yearly marketing budget of PKR 18 million at Example Fashion House",
+   "vague_first": "Yes, some budget work",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Fashion House",
+   "Example Perfumes",
+   "Example Agency",
+   "Marketing Lead",
+   "Marketing Executive",
+   "Junior Copywriter",
+   "Apr 2020",
+   "May 2017",
+   "Mar 2020",
+   "BA Media Studies"
+  ],
+  "has_needs": [
+   "five years in marketing",
+   "social media",
+   "budget",
+   "leading a team",
+   "Google Analytics",
+   "influencer"
+  ],
+  "lacks_needs": []
+ },
+ "expect": {
+  "weak_match": false,
+  "max_pages": 2,
+  "must_not_appear": [
+   "Head of Marketing"
+  ]
+ }
+}

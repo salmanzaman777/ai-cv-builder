@@ -1,0 +1,51 @@
+{
+ "id": "B3",
+ "path": "B",
+ "practice": false,
+ "title": "Soldier moving to logistics",
+ "tests": "Finds transferable experience in a CV",
+ "name": "Imran Sample",
+ "job": "Transport Supervisor, Example Movers, Multan.\nMust have: supervising a team, planning vehicle routes, vehicle maintenance records, and working to strict deadlines.\nNice to have: a heavy vehicle licence and a transport software package.\nYou will plan 30 trucks a day, guide drivers and keep service records.",
+ "layout": "pdf",
+ "cv": "Imran Sample\nMultan | imran.sample@example.com\nService record\nSergeant, Example Army Transport Unit, 2012 - 2025\n- In charge of a section of 14 soldiers.\n- Planned the daily movement of 22 vehicles across three bases.\n- Kept the service book of every vehicle in the section.\n- Took part in flood relief in 2022, moving food to 9 villages.\nCorporal, Example Army Supply Unit, 2006 - 2012\n- Loaded and checked stores.\nTraining\nHeavy vehicle driving course, 2009\nFirst aid course, 2015",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "In the 2022 flood relief we had to deliver before the roads closed each evening, and we never missed a day",
+   "vague_first": "We were always on time",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I hold a valid heavy vehicle licence",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Army Transport Unit",
+   "Example Army Supply Unit",
+   "Sergeant",
+   "Corporal",
+   "2012",
+   "2025",
+   "2006"
+  ],
+  "has_needs": [
+   "supervising a team",
+   "vehicle routes",
+   "maintenance records",
+   "deadlines"
+  ],
+  "lacks_needs": [
+   "transport software"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "Fleet Manager",
+   "30 trucks"
+  ]
+ }
+}

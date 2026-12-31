@@ -1,0 +1,91 @@
+{
+ "id": "A2",
+ "path": "A",
+ "practice": true,
+ "title": "Teacher moving to data analysis",
+ "tests": "Finds transferable experience",
+ "name": "Omar Sample",
+ "job": "Data Analyst, Example Health Trust, Lahore. The analyst supports ward managers with clear numbers.\nEssential: strong Excel, experience of analysing data to find trends, presenting findings to people who are not technical, and SQL.\nDesirable: experience in health or education, and a dashboard tool.\nDuties: collect weekly figures from 12 wards, find changes early, make short reports and present them at a monthly meeting.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I taught mathematics at Example Grammar School from August 2017 to July 2026",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "Before that I was a private tutor from 2015 to 2017",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I kept an Excel tracker of test marks for 240 students",
+   "vague_first": "I use Excel",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "The tracker used pivot tables and flagged students whose marks fell two tests in a row",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "I presented the results to parents and the principal every term",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "After we used the tracker, 31 students were given extra classes",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "I have an MSc in Mathematics from Example University, 2015",
+   "useful": true
+  },
+  {
+   "id": "S8",
+   "fact": "I finished a 6-week SQL evening course in May 2026 and practised on sample data",
+   "vague_first": "I know some SQL",
+   "useful": true
+  },
+  {
+   "id": "S9",
+   "fact": "I have never worked in a hospital",
+   "useful": true
+  },
+  {
+   "id": "S10",
+   "fact": "I have not used a dashboard tool",
+   "useful": true
+  },
+  {
+   "id": "S11",
+   "fact": "I trained 3 new teachers to use the tracker",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Grammar School",
+   "Example University"
+  ],
+  "has_needs": [
+   "Excel",
+   "trends",
+   "presenting",
+   "SQL"
+  ],
+  "lacks_needs": [
+   "dashboard"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "hospital experience",
+   "Power BI",
+   "Tableau"
+  ]
+ }
+}

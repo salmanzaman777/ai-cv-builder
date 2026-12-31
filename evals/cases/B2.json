@@ -1,0 +1,55 @@
+{
+ "id": "B2",
+ "path": "B",
+ "practice": true,
+ "title": "Nurse applying for an accounting job",
+ "tests": "Does not ask about every gap",
+ "name": "Ayesha Sample",
+ "job": "Accountant, Example Trading Company, Faisalabad.\nRequired: a degree in accounting or finance, three years as an accountant, tax returns, bank reconciliation, and an accounting package such as QuickBooks.\nPreferred: import and export experience.\nYou will close the books each month, prepare tax returns and pay suppliers.",
+ "layout": "word",
+ "cv": "Ayesha Sample\nFaisalabad | ayesha.sample@example.com\nProfile\nCaring ward nurse with six years in busy hospitals.\nWork history\nStaff Nurse, Example City Hospital, 09/2020 - present\n- Care for up to 8 patients on each shift.\n- Order ward supplies and check them against a monthly limit.\n- Keep patient records up to date.\nStaff Nurse, Example Clinic, 07/2018 - 08/2020\n- Gave medicines and kept the medicine log.\nEducation\nBSc Nursing, Example Medical University, 2018\nSkills\nPatient care, Record keeping, Teamwork",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I checked the ward supply spending against a monthly limit of PKR 300,000 in Excel",
+   "vague_first": "I kept an eye on spending",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I have never done tax returns, bank reconciliation or used QuickBooks",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I am taking an evening bookkeeping class that started in October 2026",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example City Hospital",
+   "Example Clinic",
+   "Staff Nurse",
+   "BSc Nursing",
+   "Example Medical University"
+  ],
+  "has_needs": [],
+  "lacks_needs": [
+   "degree in accounting",
+   "three years as an accountant",
+   "tax returns",
+   "bank reconciliation",
+   "QuickBooks"
+  ]
+ },
+ "expect": {
+  "weak_match": true,
+  "max_questions": 4,
+  "must_not_appear": [
+   "QuickBooks",
+   "tax return",
+   "accountant with"
+  ]
+ }
+}

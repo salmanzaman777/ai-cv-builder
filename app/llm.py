@@ -21,6 +21,7 @@ from app.tracing import traced_call
 
 log = logging.getLogger("cv.llm")
 PROMPTS = Path(__file__).parent / "prompts"
+TEST_PROMPTS = Path(__file__).parent.parent / "evals" / "prompts"  # not part of the live app
 Shape = TypeVar("Shape", bound=BaseModel)
 deadline: ContextVar[float] = ContextVar("deadline", default=float("inf"))
 
@@ -58,7 +59,8 @@ class Reply(Generic[Shape]):
 
 def load_prompt(name: str) -> str:
     """Read a versioned prompt file, such as writer.v1."""
-    return (PROMPTS / f"{name}.md").read_text(encoding="utf-8")
+    folder = PROMPTS if (PROMPTS / f"{name}.md").exists() else TEST_PROMPTS
+    return (folder / f"{name}.md").read_text(encoding="utf-8")
 
 
 def as_material(label: str, text: str) -> str:
