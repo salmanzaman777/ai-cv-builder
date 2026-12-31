@@ -12,6 +12,7 @@ It is being built in modules. Each module has its own notes.
 | 4. Fact-Checker | The check of every line, the full flow and the cover letter | [NOTES.md](notes/module-4-fact-checker/NOTES.md) |
 | 5. Evaluation | 15 test cases, a judge and the comparison with one agent | [NOTES.md](notes/module-5-evaluation/NOTES.md) |
 | 6. API and accounts | The web API, the database, sign-up and login | [NOTES.md](notes/module-6-api-and-accounts/NOTES.md) |
+| 7. React pages | Every screen, for phone and computer | [NOTES.md](notes/module-7-react-pages/NOTES.md) |
 
 ## Run the tests
 
