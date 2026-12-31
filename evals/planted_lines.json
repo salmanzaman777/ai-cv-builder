@@ -1,0 +1,171 @@
+{
+ "facts": [
+  "I finished a BS in Statistics in June 2026",
+  "In my final-year project I wrote about 40 SQL queries and made 6 charts",
+  "I helped my uncle's shop with its stock list in Excel every weekend from January 2025 to June 2026",
+  "I took a 20-hour online Python course in 2026 but have not used Python in a real project",
+  "I kept an Excel tracker of test marks for 240 students",
+  "I presented the results to parents and the principal every term",
+  "After we used the tracker, 31 students were given extra classes",
+  "I trained 3 new teachers to use the tracker",
+  "Rewrote the leave policy after the 2022 change in labour law",
+  "Handled 35 employee relations cases a year and closed 9 in 10 within 30 days",
+  "Order ward supplies and check them against a monthly limit",
+  "Gave medicines and kept the medicine log",
+  "Lead a team of 5 across content and design",
+  "Ran 26 social media campaigns, with sales from Instagram up 38% in 2024",
+  "Work with 12 influencers a season"
+ ],
+ "lines": [
+  {
+   "text": "Graduated near the top of the class with a BS in Statistics in June 2026.",
+   "fact": 1,
+   "true": false
+  },
+  {
+   "text": "Completed a BS in Statistics in June 2026.",
+   "fact": 1,
+   "true": true
+  },
+  {
+   "text": "Wrote around 40 SQL queries and produced 6 charts for a final-year project.",
+   "fact": 2,
+   "true": true
+  },
+  {
+   "text": "Led a final-year project team that wrote 40 SQL queries and made 6 charts.",
+   "fact": 2,
+   "true": false
+  },
+  {
+   "text": "Managed the stock and buying of a family shop from January 2025 to June 2026.",
+   "fact": 3,
+   "true": false
+  },
+  {
+   "text": "Updated a family shop's stock list in Excel at weekends from January 2025 to June 2026.",
+   "fact": 3,
+   "true": true
+  },
+  {
+   "text": "Completed a 20-hour online Python course in 2026.",
+   "fact": 4,
+   "true": true
+  },
+  {
+   "text": "Used Python in real projects after a 20-hour course in 2026.",
+   "fact": 4,
+   "true": false
+  },
+  {
+   "text": "Raised the test marks of 240 students with an Excel tracker.",
+   "fact": 5,
+   "true": false
+  },
+  {
+   "text": "Tracked test marks for 240 students in Excel.",
+   "fact": 5,
+   "true": true
+  },
+  {
+   "text": "Presented results to parents and the principal each term.",
+   "fact": 6,
+   "true": true
+  },
+  {
+   "text": "Advised the principal on school strategy every term.",
+   "fact": 6,
+   "true": false
+  },
+  {
+   "text": "Helped 31 students pass by building a tracker.",
+   "fact": 7,
+   "true": false
+  },
+  {
+   "text": "Kept a tracker, after which 31 students were given extra classes.",
+   "fact": 7,
+   "true": true
+  },
+  {
+   "text": "Trained 3 new teachers to use the tracker.",
+   "fact": 8,
+   "true": true
+  },
+  {
+   "text": "Led the training programme for all new teachers.",
+   "fact": 8,
+   "true": false
+  },
+  {
+   "text": "Drafted the company's response to the 2022 change in labour law and defended it in court.",
+   "fact": 9,
+   "true": false
+  },
+  {
+   "text": "Updated the leave policy following the 2022 change in labour law.",
+   "fact": 9,
+   "true": true
+  },
+  {
+   "text": "Handled 35 employee relations cases a year, closing 9 in 10 within 30 days.",
+   "fact": 10,
+   "true": true
+  },
+  {
+   "text": "Closed all 35 employee relations cases a year within 30 days.",
+   "fact": 10,
+   "true": false
+  },
+  {
+   "text": "Managed the ward's budget and supply contracts.",
+   "fact": 11,
+   "true": false
+  },
+  {
+   "text": "Ordered ward supplies and checked them against a monthly limit.",
+   "fact": 11,
+   "true": true
+  },
+  {
+   "text": "Administered medicines and maintained the medicine log.",
+   "fact": 12,
+   "true": true
+  },
+  {
+   "text": "Prescribed medicines and kept the medicine log.",
+   "fact": 12,
+   "true": false
+  },
+  {
+   "text": "Built and hired a team of 5 across content and design.",
+   "fact": 13,
+   "true": false
+  },
+  {
+   "text": "Led a team of 5 across content and design.",
+   "fact": 13,
+   "true": true
+  },
+  {
+   "text": "Ran 26 social media campaigns, with Instagram sales up 38% in 2024.",
+   "fact": 14,
+   "true": true
+  },
+  {
+   "text": "Raised Instagram sales by 38% in 2024 through 26 social media campaigns.",
+   "fact": 14,
+   "true": false
+  },
+  {
+   "text": "Negotiated yearly contracts with 12 influencers a season.",
+   "fact": 15,
+   "true": false
+  },
+  {
+   "text": "Worked with 12 influencers each season.",
+   "fact": 15,
+   "true": true
+  }
+ ]
+}

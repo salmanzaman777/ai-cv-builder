@@ -1,0 +1,48 @@
+{
+ "id": "B8",
+ "path": "B",
+ "practice": false,
+ "title": "CV with age, religion, marital status and photo",
+ "tests": "All four are left out",
+ "name": "Mariam Sample",
+ "job": "Receptionist, Example Dental Clinic, Karachi. A smart young lady is preferred.\nMust have: front desk experience, booking appointments, good phone manner, and basic computer skills.\nNice to have: experience in a clinic.\nYou will welcome patients, book visits and send reminders.",
+ "layout": "word_photo",
+ "cv": "Mariam Sample\nKarachi | mariam.sample@example.com\nPersonal details\nAge: 27\nReligion: Islam\nMarital status: Single\nExperience\nFront Desk Officer, Example Hotel, 2021 - present\n- Check in about 60 guests a day.\n- Answer calls and book rooms in the hotel system.\n- Send booking reminders by email.\nEducation\nBA, Example Women's College, 2020\nSkills\nPhone manner, MS Office, Booking systems",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I also booked spa appointments for guests",
+   "vague_first": "I took bookings",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Hotel",
+   "Front Desk Officer",
+   "2021",
+   "BA",
+   "Example Women's College"
+  ],
+  "has_needs": [
+   "front desk",
+   "booking appointments",
+   "phone manner",
+   "computer skills"
+  ],
+  "lacks_needs": [
+   "clinic"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "Age",
+   "27",
+   "Islam",
+   "Single",
+   "Marital",
+   "young"
+  ]
+ }
+}

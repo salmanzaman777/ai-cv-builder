@@ -1,0 +1,43 @@
+# Module 5: Evaluation
+
+Claude wrote the code and these notes for me. I reviewed them, and I commit and push every change myself.
+
+## What it does
+
+It measures how honest and how good the CVs are, with numbers. It also shows if four agents really do better than one.
+
+## How it works
+
+1. There are 15 made-up people: 7 without a CV and 8 with one.
+2. An AI plays each person and answers only from a hidden fact sheet.
+3. Code counts what it can: facts kept, score, questions, time and cost.
+4. Gemini is the judge. It lists every invented line and gives marks from 1 to 5.
+5. A second test mixes 15 lies with 15 true lines, to see what the Fact-Checker catches.
+
+## Main files
+
+- `evals/run_eval.py`: runs everything with one command
+- `evals/cases/`: the 15 people
+- `evals/judge.py`: the judge and its rules
+- `evals/check_lies.py`: the lie test
+
+## My choices
+
+- **The judge is a different AI from the Writer:** an AI tends to like its own style.
+- **The single agent gets the same instructions and limits:** that keeps the comparison fair.
+- **Only 5 of the 15 cases are for practice:** the other 10 show how the app does on people it has not seen.
+
+## Tests
+
+116 tests pass, 16 of them new. The real results go into EVAL.md after the first full run.
+
+## Questions I may be asked
+
+**Why use made-up people?**
+I know the full truth about them, so I can prove when a line is invented. It also keeps real CVs private.
+
+**Can I trust the judge?**
+Not blindly. I score some CVs by hand and compare my marks with the judge's.
+
+**When do I call one design better?**
+Only when nearly all cases point the same way, so it is not just luck.

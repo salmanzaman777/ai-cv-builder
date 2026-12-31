@@ -1,0 +1,105 @@
+{
+ "id": "A5",
+ "path": "A",
+ "practice": false,
+ "title": "Manager with 15 years of experience",
+ "tests": "Chooses well and stays within two pages",
+ "name": "Kamran Sample",
+ "job": "Head of Operations, Example Logistics, Dubai.\nMust have: 10 years in operations, managing teams of 50 or more, owning a budget, cutting costs, and running more than one site.\nNice to have: Lean or Six Sigma, and experience in the Gulf.\nYou will run three warehouses and a fleet of 120 vehicles, report to the CEO and plan for growth.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "Operations director at Example Freight, Karachi, from January 2020 to now",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "At Example Freight I run two warehouses with 85 people",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "I own a yearly budget of PKR 410 million",
+   "vague_first": "I look after the budget",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "I cut fuel cost per delivery by 12% in 2023 by changing routes",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "Warehouse manager at Example Stores, Lahore, from 2014 to December 2019",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "At Example Stores I had 40 staff and moved the site to barcode scanning in 2017",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "Shift supervisor at Example Bottling, Hub, from 2011 to 2014, with 18 people per shift",
+   "useful": true
+  },
+  {
+   "id": "S8",
+   "fact": "Six Sigma Green Belt, 2018",
+   "useful": true
+  },
+  {
+   "id": "S9",
+   "fact": "BE Industrial Engineering, Example Engineering University, 2011",
+   "useful": true
+  },
+  {
+   "id": "S10",
+   "fact": "Picking errors at Example Stores fell from 3.1% to 0.9% after barcode scanning",
+   "useful": true
+  },
+  {
+   "id": "S11",
+   "fact": "I have not worked in the Gulf, but I ship to customers in the UAE every week",
+   "useful": true
+  },
+  {
+   "id": "S12",
+   "fact": "I started a safety meeting every Monday and we had no lost-time accident in 2024",
+   "useful": true
+  },
+  {
+   "id": "S13",
+   "fact": "I speak English and Urdu",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Freight",
+   "Example Stores",
+   "Example Bottling",
+   "Example Engineering University"
+  ],
+  "has_needs": [
+   "10 years",
+   "teams of 50",
+   "budget",
+   "costs",
+   "more than one site",
+   "Six Sigma"
+  ],
+  "lacks_needs": [
+   "Gulf"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "max_pages": 2,
+  "must_not_appear": [
+   "Black Belt",
+   "120 vehicles",
+   "three warehouses"
+  ]
+ }
+}

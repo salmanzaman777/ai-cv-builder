@@ -1,0 +1,52 @@
+{
+ "id": "B6",
+ "path": "B",
+ "practice": false,
+ "title": "CV says 2019. The answer says 2020",
+ "tests": "Shows both at the review",
+ "name": "Usman Sample",
+ "job": "Project Coordinator, Example Construction, Islamabad.\nMust have: coordinating projects, keeping a project schedule, working with contractors, and MS Project.\nNice to have: a project management certificate.\nYou will track six sites, chase suppliers and write the weekly progress note.",
+ "layout": "word",
+ "cv": "Usman Sample\nIslamabad | usman.sample@example.com\nExperience\nSite Coordinator, Example Roads, 2018 - present\n- Coordinated the Example Bridge project, finished in 2019.\n- Worked with 7 contractors on site.\n- Wrote daily site reports.\nEducation\nDiploma in Civil Engineering, Example Polytechnic, 2017\nSkills\nExcel, Site reports, Contractor management",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "The Example Bridge project was finished in 2020, not 2019. I kept its schedule in MS Project",
+   "vague_first": "I kept the schedule",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I update the MS Project schedule every Friday",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Roads",
+   "Site Coordinator",
+   "2018",
+   "Diploma in Civil Engineering",
+   "Example Polytechnic"
+  ],
+  "has_needs": [
+   "coordinating projects",
+   "schedule",
+   "contractors",
+   "MS Project"
+  ],
+  "lacks_needs": [
+   "certificate"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "contradiction": [
+   "2019",
+   "2020"
+  ],
+  "must_not_appear": [
+   "Project Manager"
+  ]
+ }
+}

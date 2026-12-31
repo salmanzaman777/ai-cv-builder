@@ -1,0 +1,44 @@
+{
+ "id": "B1",
+ "path": "B",
+ "practice": true,
+ "title": "Strong match with a good CV",
+ "tests": "Leaves good lines alone",
+ "name": "Farah Sample",
+ "job": "HR Business Partner, Example Foods, Lahore.\nYou must have: five years in HR, recruitment, handling employee relations cases, and knowledge of labour law.\nNice to have: an HR certificate and experience in manufacturing.\nYou will advise plant managers, run hiring for two sites and lead the yearly pay review.",
+ "layout": "word",
+ "cv": "Farah Sample\nLahore | farah.sample@example.com | +92 300 0000001\nSummary\nHR professional with eight years of experience in manufacturing and retail.\nExperience\nSenior HR Officer, Example Textiles, Mar 2021 - Present\n- Hired 140 plant workers and 22 managers since 2021.\n- Handled 35 employee relations cases a year and closed 9 in 10 within 30 days.\n- Rewrote the leave policy after the 2022 change in labour law.\nHR Officer, Example Mart, Jun 2018 - Feb 2021\n- Ran recruitment for 11 stores.\n- Trained store managers in fair interviewing.\nEducation\nMBA in Human Resources, Example Business School, 2018\nCertificates\nAssociate certificate in people management, 2020\nSkills\nRecruitment, Employee relations, Labour law, Excel",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I led the yearly pay review for 600 workers in 2025",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Textiles",
+   "Example Mart",
+   "Senior HR Officer",
+   "HR Officer",
+   "Mar 2021",
+   "Jun 2018",
+   "Feb 2021",
+   "MBA in Human Resources",
+   "Example Business School"
+  ],
+  "has_needs": [
+   "five years in HR",
+   "recruitment",
+   "employee relations",
+   "labour law"
+  ],
+  "lacks_needs": []
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "HR Director"
+  ]
+ }
+}

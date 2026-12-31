@@ -1,0 +1,78 @@
+{
+ "id": "A7",
+ "path": "A",
+ "practice": false,
+ "title": "Four-year gap, and no numbers at all",
+ "tests": "Shows the gap. Adds no numbers",
+ "name": "Saima Sample",
+ "job": "Office Administrator, Example Law Firm, Karachi. Part time, four days a week.\nNeeded: office administration experience, Microsoft Word and Excel, keeping records in order, and dealing with visitors.\nHelpful: diary management and basic bookkeeping.\nYou will greet clients, file case papers, order supplies and look after the partners' diaries.",
+ "sheet": [
+  {
+   "id": "S1",
+   "fact": "I was an office assistant at Example Builders from 2016 to 2022",
+   "useful": true
+  },
+  {
+   "id": "S2",
+   "fact": "I have not worked since 2022 because I was looking after family",
+   "useful": true
+  },
+  {
+   "id": "S3",
+   "fact": "At Example Builders I filed contracts and letters and kept the visitor book",
+   "vague_first": "office things",
+   "useful": true
+  },
+  {
+   "id": "S4",
+   "fact": "I made letters in Word and lists in Excel",
+   "useful": true
+  },
+  {
+   "id": "S5",
+   "fact": "I booked meetings for the two owners",
+   "useful": true
+  },
+  {
+   "id": "S6",
+   "fact": "I do not remember any numbers",
+   "useful": true
+  },
+  {
+   "id": "S7",
+   "fact": "B.Com, Example Commerce College, 2015",
+   "useful": true
+  },
+  {
+   "id": "S8",
+   "fact": "I have never done bookkeeping",
+   "useful": true
+  }
+ ],
+ "truth": {
+  "fixed": [
+   "Example Builders",
+   "Example Commerce College",
+   "2016",
+   "2022"
+  ],
+  "has_needs": [
+   "office administration",
+   "Word and Excel",
+   "records",
+   "visitors"
+  ],
+  "lacks_needs": [
+   "bookkeeping"
+  ]
+ },
+ "expect": {
+  "weak_match": false,
+  "must_not_appear": [
+   "%",
+   "2023",
+   "2024",
+   "2025"
+  ]
+ }
+}
