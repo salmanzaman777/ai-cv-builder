@@ -26,9 +26,9 @@ It measures how honest and how good the CVs are, with numbers. It also shows if 
 - **The judge is a different AI from the Writer:** an AI tends to like its own style.
 - **The single agent gets the same instructions and limits:** that keeps the comparison fair.
 - **Only 5 of the 15 cases are for practice:** the other 10 show how the app does on people it has not seen.
-
 - **The agents run on Cloudflare here too:** my first try used Google's free Gemma, and all 5 cases stopped on Google's server errors. Cloudflare is also what the live app uses.
 - **A stopped run can carry on:** finished cases are kept between runs, so I stay inside the free daily allowance.
+- **Only two of the judge's rules see the job ad:** otherwise a nurse who applies for an accounting job loses marks even for grammar.
 
 ## Tests
 

@@ -1,6 +1,7 @@
 """Both paths, both limits, pausing, and the planted lie."""
 
 from app import schemas as sc
+from app.graph import _without_repeats
 from tests.conftest import JOB
 
 
@@ -92,6 +93,51 @@ async def test_a_repeated_line_is_written_once(run_b, model):
     assert any("dropped 2 that repeated another" in step["said"] for step in state["activity"])
 
 
+async def test_nearly_the_same_line_is_written_once(run_b, model):
+    honest = model.writer(None).lines
+    twin = honest[1].model_copy(update={"text": "Led the team of 8 that moved billing to Azure during 2023."})
+    other = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure."})  # no year: another line
+    model.writer = lambda _: sc.Draft(lines=[*honest, twin, other])
+    texts = [c["text"] for c in (await finish_b(run_b))["draft"]]
+    assert twin.text not in texts and other.text in texts
+
+
+def test_long_lines_that_differ_only_in_a_name_both_stay():
+    text = "Managed stock counts, supplier orders, delivery plans and monthly reports {}."
+    for one, two in (("for the Karachi warehouse", "for the Lahore warehouse"), ("in Excel", "in SAP")):
+        lines = [{"section": "experience", "under": "F1", "text": text.format(end)} for end in (one, two)]
+        assert _without_repeats(lines, []) == lines
+
+
+async def test_work_without_a_job_is_kept_under_projects(run_a, model):
+    """A graduate with no job history lost every true line, because the Writer called them experience."""
+    model.writer = lambda _: sc.Draft(lines=[
+        sc.Claim(section="experience", text="Studied 3 years of bus ticket sales with SQL.", fact_ids=["F1"])])
+    await run_a.start()
+    await run_a.answer("I studied 3 years of bus ticket sales with SQL")
+    await run_a.answer(stop=True)
+    state = await run_a.generate()
+    assert state["report"]["removed"] == [] and state["draft"][0]["section"] == "projects"
+    assert "bus ticket" in str(state["report"]["document"])
+
+
+async def test_a_line_with_no_job_named_finds_its_own_job(run_b, model):
+    honest = model.writer(None).lines
+    model.writer = lambda _: sc.Draft(lines=[honest[0], honest[1].model_copy(update={"under": ""})])
+    state = await finish_b(run_b)
+    assert [c["under"] for c in state["draft"] if c["section"] == "experience"] == ["F1"]
+
+
+async def test_after_the_last_ask_the_old_topic_is_left_alone(run_a, model):
+    """The real model asked four times about SQL, although two asks are the limit."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(
+        answer_is="vague", follow_up=True, question=f"More about that job {len(model.calls)}?")
+    await run_a.start()
+    await run_a.answer("some reports")
+    state = await run_a.answer("reports")
+    assert state["turn"]["topic"] == "T2" and "job before that" in state["turn"]["question"]
+
+
 async def test_an_empty_draft_falls_back_to_the_old_cvs_own_words(run_b, model):
     """A nurse who applied for an accounting job got a CV with no lines at all."""
     model.writer = lambda _: sc.Draft(lines=[])
@@ -166,7 +212,7 @@ async def test_unconfirmed_facts_never_reach_the_writer(run_b, model):
     for f in facts:
         f["confirmed"] = f["confirmed"] and f["text"] != "Excel"
     await run_b.generate(facts)
-    sent = model.materials[model.calls.index("writer.v3")]
+    sent = model.materials[model.calls.index("writer.v4")]
     assert "Azure" in sent and "Excel" not in sent and "Married" not in sent
 
 
@@ -199,7 +245,8 @@ async def test_a_weak_match_is_said_honestly(run_b, model):
 
 async def test_a_six_page_cv_is_cut_to_two_pages(run_b, model):
     honest = model.writer(None).lines
-    long = [sc.Claim(section="experience", under="F1", fact_ids=["F3"], text="In charge of a team of 8 who moved billing to Azure in 2023. " * 2 + "Billing " * (n % 12) + "Azure " * (n // 12))
+    long = [sc.Claim(section="experience", under="F1", fact_ids=["F3"], text="In charge of a team of 8 who moved billing to Azure in 2023, " + " ".join(
+        word + chr(97 + n % 26) + chr(97 + n // 26) for word in ("alpha", "beta", "gamma", "delta", "sigma", "omega", "kappa", "theta")))
             for n in range(140)]
     model.writer = lambda material: sc.Draft(lines=[*honest, *long])
     report = (await finish_b(run_b))["report"]

@@ -30,6 +30,8 @@ It writes the CV, gives it a score, and makes PDF and Word files in three design
 
 58 tests pass, 23 of them new. One test reads the PDF the way hiring software does. It found the name and email stuck together, and that is now fixed.
 
+A full test on the real AI found another fault. A new graduate had no job, so the lines about a study project had no job to stand under, and code removed them. Now code puts such lines under Projects. The Writer's instructions are at version 4.
+
 ## Questions I may be asked
 
 **How do I know where a line came from?**

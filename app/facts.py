@@ -4,6 +4,13 @@ from app.guardrails import is_quoted_from, names_in, numbers_in, plain
 from app.schemas import Fact, ReadFacts
 
 
+def in_words(fact: Fact) -> str:
+    """The fact as an agent sees it. A degree told in an answer keeps the person's words, such as "I finished"."""
+    if fact.kind in ("education", "certificate") and fact.source == "answer" and plain(fact.quote) != plain(fact.text):
+        return f'{fact.text} (their words: "{fact.quote}")'
+    return fact.text
+
+
 def next_id(facts: list[Fact]) -> int:
     """The number after the highest one in use."""
     return max((int(f.id[1:]) for f in facts), default=0) + 1

@@ -120,11 +120,39 @@ async def test_the_single_agent_sees_its_own_work_and_the_four_do_not():
 
     solo._send = send
     for _ in range(KEPT_EXCHANGES + 3):
-        reply = await solo.ask("writer", "writer.v3", "the material", sc.JobProfile)
+        reply = await solo.ask("writer", "writer.v4", "the material", sc.JobProfile)
     assert isinstance(reply, Reply) and len(solo.last) == 2 + 2 * KEPT_EXCHANGES
     rules = solo.last[0]["content"]
     assert "JOB fact_checker.v2" in rules and "the material" in solo.last[1]["content"]
-    assert "JOB writer.v3" in rules and "JOB writer.v2" not in rules  # one version of each job
+    assert "JOB writer.v4" in rules and "JOB writer.v3" not in rules  # one version of each job
+
+
+async def test_a_busy_judge_gets_more_time_and_only_two_rules_see_the_job(monkeypatch):
+    import evals.judge as judge
+    from deepeval.test_case import SingleTurnParams
+
+    seen, busy = {}, [503, 429]
+
+    class Metric:
+        reason = "r"
+
+        def __init__(self, name, evaluation_params, **_):
+            seen[name] = SingleTurnParams.INPUT in evaluation_params
+
+        async def a_measure(self, *_, **__):
+            if busy:
+                raise judge.APIError(busy.pop(), {"error": {"message": "busy"}})
+            return 0.8
+
+    monkeypatch.setattr(judge, "GEval", Metric)
+    monkeypatch.setattr(judge, "BUSY_WAITS", (0, 0))
+    monkeypatch.setattr(judge, "GeminiModel", lambda **_: None)
+    marks = await judge.judge_quality(Pace(10**9), "k", "job", "cv")
+    assert {m["mark"] for m in marks.values()} == {4}
+    assert seen == {"relevance": True, "clarity": False, "impact": False, "professionalism": False}
+    busy[:] = [503] * 3
+    with pytest.raises(judge.ModelUnavailable):
+        await judge.judge_quality(Pace(10**9), "k", "job", "cv")
 
 
 async def test_the_pace_stays_under_the_free_limit(monkeypatch):

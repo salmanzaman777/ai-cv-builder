@@ -1,11 +1,11 @@
 """Agent 3. Writes the CV lines from confirmed facts, and names the facts behind each line."""
 
-from app.agents.interviewer import fact_lines
+from app.agents.interviewer import fact_lines, today
 from app.llm import ModelClient, Reply, as_material
 from app.schemas import Draft, Fact, JobProfile, Match
 
 NAME = "writer"
-PROMPT = "writer.v3"
+PROMPT = "writer.v4"
 
 
 async def write_lines(
@@ -20,7 +20,7 @@ async def write_lines(
     )
     material = (
         f"ROLE: {job.role}\nDUTIES: {'; '.join(job.duties)}\nKEYWORDS: {', '.join(job.keywords)}\n"
-        f"NEEDS:\n{needs}\nFACTS:\n{fact_lines(facts)}"
+        f"{today()}\nNEEDS:\n{needs}\nFACTS:\n{fact_lines(facts)}"
     )
     if failed:
         lines = "\n".join(

@@ -7,7 +7,7 @@ on:
       design: { description: "four, one or both", default: "four" }
       cases: { description: "practice, IDs such as A1,B5, or empty for all 15", default: "practice" }
       runs: { description: "How many runs", default: "1" }
-      name: { description: "Name of this round, such as v2. A new name starts from zero", default: "v2" }
+      name: { description: "Name of this round, such as v3. A new name starts from zero", default: "v3" }
 permissions:
   contents: read
 jobs:

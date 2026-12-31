@@ -4,6 +4,7 @@ from app import config
 from app.schemas import JobProfile, Match, Topic
 
 MOST_NEEDS = 5  # must-haves that path A asks about
+UNPAID = "Part-time, unpaid or volunteer work: where, when and what they did"  # only for people with no job
 
 
 def first_matches(job: JobProfile) -> list[Match]:
@@ -30,9 +31,12 @@ def topics_for_new_cv(matches: list[Match]) -> list[Topic]:
         *(_need_topic(m) for m in matches if m.must_have and m.worth_asking)
     ]
     plan = plan[: 3 + MOST_NEEDS] + [
-        ("Any earlier jobs, projects or volunteer work that would help here",
-         "Is there an earlier job, a project or volunteer work that would help here? What did "
-         "you do, where and when?", ""),
+        (UNPAID,
+         "Have you done any part-time, unpaid or volunteer work? If so, where was it, when, and "
+         "what did you do?", ""),
+        ("Any project or earlier work that would help here",
+         "Is there a project or some earlier work that would help here? What did you do, where "
+         "and when?", ""),
         ("A result they are proud of, with a number if they have one",
          "What result at work or in your studies are you most proud of? If you know a number, "
          "such as time saved, please add it.", ""),
@@ -50,11 +54,14 @@ def topics_for_old_cv(matches: list[Match]) -> list[Topic]:
     )
 
 
-def close_topics(topics: list[Topic], closed: set[str], matches: list[Match]) -> list[Topic]:
+def close_topics(
+    topics: list[Topic], closed: set[str], matches: list[Match], has_job: bool = False
+) -> list[Topic]:
     """Close what is settled: named by the Interviewer, matched by a fact, or asked twice."""
     matched = {m.id for m in matches if m.status == "matched"}
     return [
         t.model_copy(update={"open": t.open and t.id not in closed and t.need not in matched
+                             and not (has_job and t.about == UNPAID)
                              and t.asked < config.MAX_ASKS_PER_TOPIC})
         for t in topics
     ]

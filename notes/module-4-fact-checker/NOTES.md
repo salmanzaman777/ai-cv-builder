@@ -37,7 +37,7 @@ It checks every line before anyone sees it, and joins all the agents into one fl
 
 100 tests pass, 42 of them new. One plants a lie and shows it being refused and removed.
 
-On the real AI, the Fact-Checker caught 14 of 15 planted lies and refused none of the 15 true lines. The one it missed turned "with sales up 38%" into "raised sales by 38%". Version 2 of its instructions now covers cause and effect.
+On the real AI, the Fact-Checker caught 14 of 15 planted lies and refused none of the 15 true lines. The one it missed turned "with sales up 38%" into "raised sales by 38%". Version 2 of its instructions now covers cause and effect. With it, all 15 lies were caught and again no true line was refused. I used these same lines while improving the instructions, so the 10 unseen cases are the fairer test.
 
 ## Questions I may be asked
 

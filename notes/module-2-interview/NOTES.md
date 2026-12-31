@@ -33,6 +33,8 @@ It collects facts about the person. If there is an old CV, it reads that first a
 
 My first full test found a real bug. Without a CV, the AI sent back jobs and degrees in the wrong shape and the interview stopped. The fix has two parts: its instructions (version 2) now show an example of each, and the code accepts a missing label. Every word is still checked against the answer.
 
+The next full test passed for both people without a CV. It also showed two small faults, now fixed: the AI asked four times about SQL, and it never asked a new graduate about unpaid work.
+
 ## Questions I may be asked
 
 **Why does every fact need proof?**

@@ -51,7 +51,7 @@ class PacedModel(ModelClient):
 
 
 def newest_prompts() -> list[str]:
-    """The prompt versions in use, such as writer.v3. Older versions stay in the folder as history."""
+    """The prompt versions in use, such as writer.v4. Older versions stay in the folder as history."""
     newest: dict[str, int] = {}
     for file in PROMPTS.glob("*.md"):
         name, version = file.stem.rsplit(".v", 1)

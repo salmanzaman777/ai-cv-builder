@@ -232,9 +232,11 @@ def show_cases() -> str:
             out += [f"need {m['need']} | {'must' if m['must_have'] else 'nice'} | {m['status']}" for m in r["matches"]]
             out += [f"asked {c['question']}\n   said {c['answer']}" for c in r["chat"]]
             out += [f"{'BAD' if line in bad else 'line'} {line} {bad.get(line, '')}" for line in r["lines"]]
-            out += [f"removed {line}" for line in r["removed"]]
+            why = {v["claim"]: v["reason"] for v in r.get("verdicts", []) if not v["supported"]}
+            out += [f"removed {line} | {why.get(line, '')}" for line in r["removed"]]
             out += [f"mark {k} {m['mark']} {m['reason']}" for k, m in r.get("quality", {}).items()]
             out += [f"letter {part}" for part in r["letter"].get("body", [])]
+            out += [f"letter removed {line}" for line in r["letter"].get("removed", [])]
             out += [f"letter BAD {u['line']} | {u['reason']}" for u in r["letter"].get("unsupported", [])]
     return "\n".join(out)
 

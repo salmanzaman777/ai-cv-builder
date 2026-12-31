@@ -58,7 +58,7 @@ class Reply(Generic[Shape]):
 
 
 def load_prompt(name: str) -> str:
-    """Read a versioned prompt file, such as writer.v3."""
+    """Read a versioned prompt file, such as writer.v4."""
     folder = PROMPTS if (PROMPTS / f"{name}.md").exists() else TEST_PROMPTS
     return (folder / f"{name}.md").read_text(encoding="utf-8")
 
