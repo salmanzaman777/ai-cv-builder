@@ -1,0 +1,49 @@
+# Module 4: Fact-Checker and the full flow
+
+Claude wrote the code and these notes for me. I reviewed them, and I commit and push every change myself.
+
+## What it does
+
+It checks every line before anyone sees it, and joins all the agents into one flow. It also adds a cover letter, only when the person asks for one.
+
+## How it works
+
+1. Code checks each line first. A number, name or tool that is not in the facts is refused.
+2. The Fact-Checker then checks the meaning. For example, "led" is refused when the person said "helped".
+3. A refused line goes back to the Writer with the reason, three tries at most.
+4. If it still fails, code removes it.
+
+## The agents
+
+- **Job analyst:** lists what the employer wants
+- **Interviewer:** collects facts with proof
+- **Writer:** writes the lines
+- **Fact-Checker:** accepts or refuses each line
+- **Letter writer:** writes the cover letter
+
+## Main files
+
+- `app/graph.py`: the whole flow, built with LangGraph
+- `app/agents/fact_checker.py` and `letter_writer.py`: the two new agents
+- `app/guardrails.py`: the code check
+
+## My choices
+
+- **A fixed flow, not a manager agent:** the steps never change, so simple rules are cheaper and easier to test.
+- **Code first, AI second:** code finds a wrong number for free. The AI is needed only for meaning.
+- **The Fact-Checker never sees the job ad:** so it has no reason to be generous.
+
+## Tests
+
+100 tests pass, 42 of them new. One plants a lie and shows it being refused and removed. The real AI has not run on this module yet.
+
+## Questions I may be asked
+
+**Why is the Fact-Checker a separate agent?**
+Nobody checks their own work well, and an AI is no different.
+
+**Where does the flow wait for a person?**
+At each question, and before writing, so the person can confirm the facts.
+
+**What if the checker gives no answer for a line?**
+The line is refused. Only checked lines pass.

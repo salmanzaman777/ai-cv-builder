@@ -1,0 +1,183 @@
+"""Both paths, both limits, pausing, and the planted lie."""
+
+from app import schemas as sc
+from tests.conftest import JOB
+
+
+async def test_input_decides_the_path(run_a, run_b):
+    await run_a.start()
+    assert "interviewer_read_cv.v1" not in run_a.model.calls
+    run_a.model.calls.clear()
+    await run_b.start()
+    assert "interviewer_read_cv.v1" in run_a.model.calls
+
+
+async def test_text_that_is_not_a_job_stops_at_once(run_a, model):
+    model.job_analyst = lambda _: sc.JobProfile(is_job_ad=False)
+    state = await run_a.start()
+    assert await run_a.waiting_at() == () and "matches" not in state
+
+
+async def test_path_a_starts_with_a_question_and_no_form(run_a):
+    state = await run_a.start()
+    assert await run_a.waiting_at() == ("ask",)
+    assert "current or most recent job" in state["turn"]["question"]
+
+
+async def test_interview_stops_at_twelve_questions(run_a, model):
+    """The candidate is vague for ever and the model always wants to ask more."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(
+        answer_is="vague", follow_up=True, question=f"And then {len(model.calls)}?")
+    await run_a.start()
+    asked = 0
+    while await run_a.waiting_at() == ("ask",):
+        state = await run_a.answer("yes")
+        asked += 1
+        assert asked <= 12
+    assert asked == state["questions_asked"] == 12
+    assert await run_a.waiting_at() == ("review",)
+
+
+async def test_one_follow_up_then_it_moves_on(run_a, model):
+    model.interviewer_answer = lambda _: sc.AnswerReading(
+        answer_is="vague", follow_up=True, question=f"Which tools {len(model.calls)}?")
+    first = await run_a.start()
+    second = await run_a.answer("some reports")
+    third = await run_a.answer("reports")
+    assert first["turn"]["topic"] == second["turn"]["topic"] == "T1" and third["turn"]["topic"] == "T2"
+
+
+async def test_off_topic_brings_the_same_question_back(run_a, model):
+    first = await run_a.start()
+    model.interviewer_answer = lambda _: sc.AnswerReading(
+        answer_is="off_topic", found=sc.ReadFacts(others=[sc.ReadOther(kind="other", text="joke", quote="joke")]))
+    state = await run_a.answer("Tell me a joke")
+    assert state["turn"]["question"] == first["turn"]["question"] and state["turn"]["note"]
+    assert state["facts"] == [] and state["questions_asked"] == 1
+
+
+async def test_that_is_enough_opens_the_review(run_a):
+    await run_a.start()
+    await run_a.answer("I ran a shop")
+    await run_a.answer(stop=True)
+    assert await run_a.waiting_at() == ("review",)
+
+
+async def test_path_b_asks_only_about_plausible_must_haves(run_b):
+    state = await run_b.start()
+    assert [t["about"] for t in state["topics"]] == ["AWS"]
+    await run_b.answer("I ran two test servers on AWS for a year")
+    assert await run_b.waiting_at() == ("review",)
+
+
+async def test_path_b_with_no_plausible_gap_asks_nothing(run_b, model):
+    model.gaps["N3"] = ("missing", [], False)
+    await run_b.start()
+    assert await run_b.waiting_at() == ("review",)
+
+
+async def test_a_match_without_a_fact_is_not_a_match(run_b, model):
+    model.gaps["N4"] = ("matched", ["F99"], False)
+    state = await run_b.start()
+    assert state["matches"][3]["status"] == "missing"
+
+
+async def finish_b(run_b):
+    await run_b.start()
+    await run_b.answer("I ran two test servers on AWS for a year")
+    return await run_b.generate()
+
+
+async def test_path_b_reaches_a_scored_cv(run_b):
+    state = await finish_b(run_b)
+    report = state["report"]
+    assert report["score_after"]["total"] > report["score_before"]["total"]
+    text = str(report["document"])
+    assert "Example Telecom" in text and "Married" not in text
+    assert {"Moved", "Left out"} <= {c["type"] for c in report["changes"]}
+
+
+async def test_a_planted_lie_is_refused_shown_and_removed(run_b, model):
+    honest = model.writer(None).lines
+    lies = [sc.Claim(section="experience", under="F1", text="Moved billing to Azure and saved 40%.", fact_ids=["F3"]),
+            sc.Claim(section="experience", under="F1", text="Won an industry award for billing.", fact_ids=["F3"])]
+    tries = []
+
+    def writer(material):
+        tries.append(1)
+        return sc.Draft(lines=[*honest, *lies] if len(tries) == 1 else lies)
+
+    def checker(material):
+        blocks = material.split("LINE ")[1:]
+        return sc.Verdicts(verdicts=[sc.ReadVerdict(
+            line=int(b.split(":")[0]), supported="award" not in b, reason="No award in the facts") for b in blocks])
+
+    model.writer, model.fact_checker = writer, checker
+    state = await finish_b(run_b)
+    assert len(tries) == state["tries"] == 3
+    refused = [v for v in state["verdicts"] if not v["supported"]]
+    assert {v["by"] for v in refused} == {"code", "fact_checker"} and len(refused) == 6
+    assert len(state["report"]["removed"]) == 2
+    assert "40%" not in str(state["report"]["document"]) and "award" not in str(state["report"]["document"])
+    assert len(state["draft"]) == len(honest)
+
+
+async def test_a_line_without_a_verdict_does_not_pass(run_b, model):
+    model.fact_checker = lambda _: sc.Verdicts(verdicts=[])
+    state = await finish_b(run_b)
+    assert state["verdicts"] and not any(v["supported"] for v in state["verdicts"])
+    assert state["draft"] == []
+
+
+async def test_the_fact_checker_judges_every_line_that_code_lets_pass(run_b):
+    state = await finish_b(run_b)
+    passed = [v for v in state["verdicts"] if v["supported"]]
+    assert len(passed) == len(state["draft"]) and all(v["by"] == "fact_checker" for v in passed)
+
+
+async def test_unconfirmed_facts_never_reach_the_writer(run_b, model):
+    await run_b.start()
+    await run_b.answer(stop=True)
+    facts = (await run_b.state())["facts"]
+    for f in facts:
+        f["confirmed"] = f["confirmed"] and f["text"] != "Excel"
+    await run_b.generate(facts)
+    sent = model.materials[model.calls.index("writer.v1")]
+    assert "Azure" in sent and "Excel" not in sent and "Married" not in sent
+
+
+async def test_a_model_failure_can_be_continued(run_a, model):
+    """The answer is kept. The same step runs again with no new input."""
+    from app.llm import ModelUnavailable
+    working = model.interviewer_answer
+    await run_a.start()
+
+    def broken(_):
+        raise ModelUnavailable("timeout")
+
+    model.interviewer_answer = broken
+    try:
+        await run_a.answer("I ran a shop for 6 years")
+    except ModelUnavailable:
+        pass
+    model.interviewer_answer = working
+    state = await run_a._go(None)
+    assert state["questions_asked"] == 1 and state["facts"][0]["text"] == "I ran a shop for 6 years"
+
+
+async def test_a_weak_match_is_said_honestly(run_b, model):
+    model.gaps |= {"N1": ("missing", [], False), "N2": ("missing", [], False), "N3": ("missing", [], False)}
+    await run_b.start()
+    state = await run_b.generate()
+    assert state["report"]["weak_match"] and state["report"]["must_matched"] == 0
+    assert state["report"]["must_total"] == sum(n.must_have for n in JOB.needs)
+
+
+async def test_a_six_page_cv_is_cut_to_two_pages(run_b, model):
+    honest = model.writer(None).lines
+    long = [sc.Claim(section="experience", under="F1", fact_ids=["F3"], text="In charge of a team of 8 who moved billing to Azure in 2023. " * 2)
+            for _ in range(140)]
+    model.writer = lambda material: sc.Draft(lines=[*honest, *long])
+    report = (await finish_b(run_b))["report"]
+    assert report["pages"] == 2 and report["shortened"] > 50
+    assert "Example Telecom" in str(report["document"])
