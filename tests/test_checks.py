@@ -34,7 +34,7 @@ def test_a_line_must_name_a_fact():
 def test_markers_and_keys_are_caught():
     from app.llm import PROMPTS
     prompts = list(PROMPTS.glob("*.md"))
-    assert len(prompts) == 7 and all(leaks_secret(p.read_text()) for p in prompts)
+    assert len(prompts) >= 7 and all(leaks_secret(p.read_text()) for p in prompts)
     assert not leaks_secret("Led a team of 8")
 
 

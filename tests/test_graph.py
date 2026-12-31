@@ -76,6 +76,22 @@ async def test_path_b_with_no_plausible_gap_asks_nothing(run_b, model):
     assert await run_b.waiting_at() == ("review",)
 
 
+async def test_a_close_fact_is_always_worth_a_question(run_b, model):
+    """The real model called two needs close but not worth asking, so only one question came."""
+    model.gaps |= {"N2": ("transferable", ["F3"], False), "N5": ("transferable", ["F3"], False)}
+    state = await run_b.start()
+    assert [t["need"] for t in state["topics"]] == ["N2", "N3"]  # N5 is only nice to have
+
+
+async def test_a_repeated_line_is_written_once(run_b, model):
+    honest = model.writer(None).lines
+    again = honest[1].model_copy(update={"text": honest[1].text.rstrip(".").upper()})
+    model.writer = lambda _: sc.Draft(lines=[*honest, again, honest[1]])
+    state = await finish_b(run_b)
+    assert len(state["draft"]) == len(honest)
+    assert any("dropped 2 that repeated another" in step["said"] for step in state["activity"])
+
+
 async def test_a_match_without_a_fact_is_not_a_match(run_b, model):
     model.gaps["N4"] = ("matched", ["F99"], False)
     state = await run_b.start()
@@ -142,7 +158,7 @@ async def test_unconfirmed_facts_never_reach_the_writer(run_b, model):
     for f in facts:
         f["confirmed"] = f["confirmed"] and f["text"] != "Excel"
     await run_b.generate(facts)
-    sent = model.materials[model.calls.index("writer.v1")]
+    sent = model.materials[model.calls.index("writer.v2")]
     assert "Azure" in sent and "Excel" not in sent and "Married" not in sent
 
 
@@ -175,8 +191,8 @@ async def test_a_weak_match_is_said_honestly(run_b, model):
 
 async def test_a_six_page_cv_is_cut_to_two_pages(run_b, model):
     honest = model.writer(None).lines
-    long = [sc.Claim(section="experience", under="F1", fact_ids=["F3"], text="In charge of a team of 8 who moved billing to Azure in 2023. " * 2)
-            for _ in range(140)]
+    long = [sc.Claim(section="experience", under="F1", fact_ids=["F3"], text="In charge of a team of 8 who moved billing to Azure in 2023. " * 2 + "Billing " * (n % 12) + "Azure " * (n // 12))
+            for n in range(140)]
     model.writer = lambda material: sc.Draft(lines=[*honest, *long])
     report = (await finish_b(run_b))["report"]
     assert report["pages"] == 2 and report["shortened"] > 50

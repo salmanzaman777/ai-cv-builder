@@ -11,7 +11,7 @@ from langgraph.types import interrupt
 from app import config, interview
 from app.agents import fact_checker, interviewer, job_analyst, letter_writer, writer
 from app.facts import keep_proven
-from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret
+from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret, plain
 from app.llm import ModelClient, Reply
 from app.parsing.privacy import hide_contact
 from app.rendering.document import build_document, drop_last_line
@@ -287,8 +287,11 @@ class Steps:
         places = [f["claim"]["place"] for f in s["failed"]]
         for number, line in enumerate(lines):
             line["place"] = places[min(number, len(places) - 1)] if places else number
-        return {"pending": lines, "tries": attempt,
-                "activity": [_step("Writer", f"Try {attempt}: wrote {len(lines)} lines", reply)]}
+        fresh = _without_repeats(lines, s["draft"])
+        said = f"Try {attempt}: wrote {len(lines)} lines"
+        if len(fresh) < len(lines):
+            said += f", dropped {len(lines) - len(fresh)} that repeated another"
+        return {"pending": fresh, "tries": attempt, "activity": [_step("Writer", said, reply)]}
 
     async def check(self, s: State) -> dict:
         """Code compares each line first. Agent 4 judges what is left."""
@@ -383,9 +386,11 @@ class Steps:
                 continue
             proof = [i for i in row.fact_ids if i in ids]
             status = row.status if proof else "missing"  # no fact, no match
+            # A close fact makes a gap worth a question. With no close fact, the agent decides.
+            plausible = status == "transferable" or (status == "missing" and row.worth_asking)
             result.append(m.model_copy(update={
                 "status": status, "fact_ids": proof, "reason": row.reason,
-                "worth_asking": row.worth_asking and m.must_have and status != "matched"}))
+                "worth_asking": m.must_have and plausible}))
         return result, reply
 
 
@@ -394,6 +399,17 @@ class Steps:
 
 def _facts(s: State) -> list[Fact]:
     return [Fact(**f) for f in s.get("facts", [])]
+
+
+def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:
+    """Drop a line that says word for word what the CV already says."""
+    seen, fresh = {plain(line["text"]).rstrip(".") for line in draft}, []
+    for line in lines:
+        words = plain(line["text"]).rstrip(".")
+        if words not in seen:
+            seen.add(words)
+            fresh.append(line)
+    return fresh
 
 
 def _turn(topic: Topic | None) -> dict:
