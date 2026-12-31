@@ -1,0 +1,26 @@
+# Makes the tables in the live database. Started by hand, once. Safe to run again.
+name: Set up the database
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: .python-version
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - run: pip install -q -r requirements.txt
+      # The error text stays hidden, because it can repeat a part of the address, with the password.
+      - run: |
+          python -m app.setup_db 2> /dev/null || {
+            echo "The tables were not made. Check the DATABASE_URL secret: no quotes, and it starts with postgresql://"
+            exit 1
+          }
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
