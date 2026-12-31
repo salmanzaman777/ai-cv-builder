@@ -214,3 +214,57 @@ class Verdict(BaseModel):
     reason: str
     by: Literal["code", "fact_checker"]
     attempt: int
+
+
+# ---------------------------------------------------------------- What the API takes
+
+
+class FactChange(BaseModel):
+    """One fact after the candidate's review."""
+
+    id: str
+    confirmed: bool = True
+    text: str | None = Field(default=None, max_length=1000)
+    fixed: dict[str, str] = Field(default_factory=dict)
+
+
+class Contact(BaseModel):
+    """Printed at the top of the CV. Never sent to a model."""
+
+    name: str = Field(min_length=2, max_length=80)
+    email: str = Field(default="", max_length=120)
+    phone: str = Field(default="", max_length=40)
+    place: str = Field(default="", max_length=80)
+    link: str = Field(default="", max_length=200)
+
+
+class ReviewIn(BaseModel):
+    """The confirmed profile. Facts that are not listed stay as they are."""
+
+    model_config = {"json_schema_extra": {"examples": [{
+        "contact": {"name": "Sana Sample", "email": "sana@example.com", "place": "Karachi"},
+        "facts": [{"id": "F9", "confirmed": False}], "added": ["Speaks Urdu and English"]}]}}
+
+    contact: Contact
+    facts: list[FactChange] = Field(default_factory=list, max_length=300)
+    added: list[str] = Field(default_factory=list, max_length=20)
+
+
+class AnswerIn(BaseModel):
+    """One answer, with the number of the question it belongs to."""
+
+    model_config = {"json_schema_extra": {"examples": [{
+        "question": 3, "answer": "I led a team of 8 and we moved the billing system to Azure in 2023."}]}}
+
+    question: int = Field(ge=1, le=12)
+    answer: str = Field(default="", max_length=20_000)
+    enough: bool = False
+
+
+class AccountIn(BaseModel):
+    """What sign-up and login take."""
+
+    model_config = {"json_schema_extra": {"examples": [{"email": "sana@example.com", "password": "a long made-up phrase"}]}}
+
+    email: str = Field(max_length=200, pattern=r"^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$")
+    password: str = Field(min_length=1, max_length=200)

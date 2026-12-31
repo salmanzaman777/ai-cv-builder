@@ -6,3 +6,11 @@ pypdf
 reportlab
 langgraph
 tenacity<9.2  # Google's library, which the judge uses, needs this
+fastapi
+uvicorn
+click<8.4  # DeepEval needs this
+python-multipart
+langgraph-checkpoint-postgres
+psycopg[binary,pool]
+pycryptodome
+pyjwt
