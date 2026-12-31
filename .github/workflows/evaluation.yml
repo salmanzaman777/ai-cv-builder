@@ -1,4 +1,5 @@
 # Runs the evaluation on the real model. Started by hand. Results are kept as a download for 30 days.
+# A second run with the same name carries on where the first one stopped, so one day's free allowance is enough.
 name: Evaluation
 on:
   workflow_dispatch:
@@ -6,6 +7,7 @@ on:
       design: { description: "four, one or both", default: "four" }
       cases: { description: "practice, IDs such as A1,B5, or empty for all 15", default: "practice" }
       runs: { description: "How many runs", default: "1" }
+      name: { description: "Name of this round, such as v3. A new name starts from zero", default: "v3" }
 permissions:
   contents: read
 jobs:
@@ -32,10 +34,23 @@ jobs:
         run: |
           python -m evals.check_lies
           python -m evals.check_lies --model @cf/openai/gpt-oss-20b
+      - uses: actions/cache/restore@v6
+        with:
+          path: evals/results
+          key: evaluation-${{ inputs.name }}-${{ github.run_id }}
+          restore-keys: evaluation-${{ inputs.name }}-
       - run: python -m evals.run_eval --design "$DESIGN" --cases "$CASES" --runs "$RUNS"
+      - name: Show every CV line and what the judge said
+        if: always()
+        run: python -m evals.run_eval --show
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: evals/results
+          key: evaluation-${{ inputs.name }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: evaluation-results
+          name: evaluation-${{ inputs.name }}
           path: evals/results
           retention-days: 30

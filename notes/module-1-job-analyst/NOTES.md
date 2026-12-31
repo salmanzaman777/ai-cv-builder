@@ -16,7 +16,7 @@ It reads a job ad and makes a clean list: the role, the company, the duties, and
 ## Main files
 
 - `app/agents/job_analyst.py`: the agent
-- `app/prompts/job_analyst.v1.md`: its instructions
+- `app/prompts/job_analyst.v2.md`: its instructions. Version 1 stays in the folder as history
 - `app/llm.py`: the only file that talks to the AI
 - `app/config.py`: all limits and settings
 

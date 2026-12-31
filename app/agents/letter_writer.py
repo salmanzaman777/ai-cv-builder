@@ -1,6 +1,6 @@
 """Agent 5, only when asked. Writes a cover letter from the same confirmed facts as the CV."""
 
-from app.agents.interviewer import fact_lines
+from app.agents.interviewer import fact_lines, today
 from app.llm import ModelClient, Reply, as_material
 from app.schemas import Fact, JobProfile, LetterDraft, Match
 
@@ -17,7 +17,7 @@ async def write_letter(
         f"{m.id} {m.need} ({'must' if m.must_have else 'nice'}, {m.status}: {', '.join(m.fact_ids) or 'no facts'})"
         for m in matches
     )
-    material = f"JOB: {job.role}. Duties: {'; '.join(job.duties)}\nNEEDS:\n{needs}\nFACTS:\n{fact_lines(facts)}"
+    material = f"JOB: {job.role}. Duties: {'; '.join(job.duties)}\n{today()}\nNEEDS:\n{needs}\nFACTS:\n{fact_lines(facts)}"
     if failed:
         lines = "\n".join(
             f"{n}. [paragraph {f['line']['paragraph']}, about {f['line']['about']}] \"{f['line']['text']}\" Reason: {f['reason']}"

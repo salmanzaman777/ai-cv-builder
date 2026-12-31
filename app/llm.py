@@ -58,7 +58,7 @@ class Reply(Generic[Shape]):
 
 
 def load_prompt(name: str) -> str:
-    """Read a versioned prompt file, such as writer.v1."""
+    """Read a versioned prompt file, such as writer.v4."""
     folder = PROMPTS if (PROMPTS / f"{name}.md").exists() else TEST_PROMPTS
     return (folder / f"{name}.md").read_text(encoding="utf-8")
 
@@ -170,6 +170,12 @@ def _kind(problem: Exception) -> str:
     """Describe a format error without repeating what the reply said."""
     if isinstance(problem, ValidationError):
         return "; ".join(
-            f"{'.'.join(map(str, e['loc']))}: {e['type']}" for e in problem.errors()[:5]
+            f"{'.'.join(map(str, e['loc']))}: {e['type']}{_allowed(e)}" for e in problem.errors()[:5]
         )
     return "not valid JSON"
+
+
+def _allowed(error: dict) -> str:
+    """The words a field accepts, so that the model can repair it."""
+    expected = error.get("ctx", {}).get("expected", "")
+    return f", use {expected}" if error["type"] == "literal_error" else ""

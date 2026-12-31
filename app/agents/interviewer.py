@@ -3,6 +3,9 @@
 It has one job and three moments: read a CV, compare it with the job, read an answer.
 """
 
+from datetime import date
+
+from app.facts import in_words
 from app.guardrails import UNFAIR_WORDS, leaks_secret, plain
 from app.llm import ModelClient, Reply, as_material
 from app.schemas import AnswerReading, Fact, GapReading, JobProfile, Match, ReadFacts, Topic
@@ -20,11 +23,16 @@ def need_lines(matches: list[Match]) -> str:
 def fact_lines(facts: list[Fact]) -> str:
     """The facts, one on each line, with their IDs. Personal details are never sent."""
     lines = [
-        f"{f.id} ({f.kind}{', under ' + f.under if f.under else ''}) {f.text}"
+        f"{f.id} ({f.kind}{', under ' + f.under if f.under else ''}) {in_words(f)}"
         for f in facts
         if f.kind != "personal"
     ]
     return "\n".join(lines) or "none yet"
+
+
+def today() -> str:
+    """The month, so that a degree from this year is not taken for a plan."""
+    return f"TODAY: {date.today():%B %Y}. A date before today is in the past."
 
 
 def topic_line(topic: Topic | None) -> str:
@@ -70,7 +78,7 @@ async def read_answer(
         + "\n"
         + as_material("ANSWER", answer)
     )
-    return await model.ask(NAME, "interviewer_answer.v1", material, AnswerReading, temperature=0.2)
+    return await model.ask(NAME, "interviewer_answer.v2", material, AnswerReading, temperature=0.2)
 
 
 def usable(question: str, earlier: list[str]) -> bool:

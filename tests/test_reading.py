@@ -86,6 +86,22 @@ def test_facts_without_a_real_quote_are_dropped():
     assert [f.text for f in facts] == ["Excel"] and len(dropped) == 3
 
 
+def test_a_fact_is_not_lost_over_a_label_or_a_missing_quote():
+    """What the real model sent for the first answers without a CV. Every word is still checked."""
+    said = "Mathematics teacher at Example School since 2019. MSc Mathematics, Example University, 2015. SQL course in 2026"
+    found = sc.ReadFacts.model_validate({
+        "jobs": [{"title": "Mathematics teacher", "employer": "Example School", "start": "2019"},
+                 {"title": "Head teacher", "employer": "Example School"}],
+        "education": [{"kind": "degree", "name": "MSc Mathematics", "place": "Example University", "date": "2015"},
+                      {"kind": "short course", "name": "SQL course"}, {"name": "PhD Mathematics"}],
+        "others": [{"kind": "tool", "text": "SQL"}]})
+    facts, _, dropped = keep_proven(found, said, "answer", "Question 1", [])
+    assert [(f.kind, f.text) for f in facts] == [
+        ("job", "Mathematics teacher, Example School (2019)"), ("education", "MSc Mathematics, Example University, 2015"),
+        ("certificate", "SQL course"), ("other", "SQL")]
+    assert len(dropped) == 2  # the two things that were never said
+
+
 def test_a_yes_may_confirm_a_name_in_the_question():
     found = sc.ReadFacts(others=[sc.ReadOther(kind="skill", text="Has used AWS for 2 years", quote="Yes, for 2 years")])
     facts, *_ = keep_proven(found, "Yes, for 2 years", "answer", "Question 1", [], asked="Have you used AWS?")

@@ -4,7 +4,7 @@ from app.llm import ModelClient, Reply, as_material
 from app.schemas import JobProfile
 
 NAME = "job_analyst"
-PROMPT = "job_analyst.v1"
+PROMPT = "job_analyst.v2"
 
 
 async def analyze_job(model: ModelClient, job_text: str) -> Reply[JobProfile]:

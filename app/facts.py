@@ -4,6 +4,13 @@ from app.guardrails import is_quoted_from, names_in, numbers_in, plain
 from app.schemas import Fact, ReadFacts
 
 
+def in_words(fact: Fact) -> str:
+    """The fact as an agent sees it. A degree told in an answer keeps the person's words, such as "I finished"."""
+    if fact.kind in ("education", "certificate") and fact.source == "answer" and plain(fact.quote) != plain(fact.text):
+        return f'{fact.text} (their words: "{fact.quote}")'
+    return fact.text
+
+
 def next_id(facts: list[Fact]) -> int:
     """The number after the highest one in use."""
     return max((int(f.id[1:]) for f in facts), default=0) + 1
@@ -14,6 +21,7 @@ def keep_proven(
 ) -> tuple[list[Fact], dict[str, list[str]], list[str]]:
     """Number each fact whose quote really stands in the source.
 
+    If the model gave no quote, the copied names must stand in the source instead.
     Returns the new facts, the needs each one serves, and a short reason for each one dropped.
     `asked` is the question: "Yes" may confirm a name that the question used.
     """
@@ -27,6 +35,7 @@ def keep_proven(
     def add(kind, text, quote, *, fixed=None, under="", serves=(), contradicts="") -> str:
         nonlocal number
         fixed = {k: v.strip() for k, v in (fixed or {}).items() if v and v.strip()}
+        quote = quote.strip() or max(fixed.values(), key=len, default=text)  # still checked word for word below
         problem = _problem(text, quote, fixed, source_text, asked)
         if problem or plain(text) in already:
             if problem:

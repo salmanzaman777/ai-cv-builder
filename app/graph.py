@@ -2,6 +2,7 @@
 
 import logging
 import operator
+import re
 import time
 from typing import Annotated, TypedDict
 
@@ -11,7 +12,7 @@ from langgraph.types import interrupt
 from app import config, interview
 from app.agents import fact_checker, interviewer, job_analyst, letter_writer, writer
 from app.facts import keep_proven
-from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret
+from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret, names_in, numbers_in, plain
 from app.llm import ModelClient, Reply
 from app.parsing.privacy import hide_contact
 from app.rendering.document import build_document, drop_last_line
@@ -244,14 +245,17 @@ class Steps:
         closed -= {topic.id} if stay else set()
         # What the model expected to ask about next, before code adds what the facts settled.
         expected = topic if stay else next((t for t in topics if t.open and t.id not in closed), None)
-        topics = interview.close_topics(topics, closed, matches)
+        has_job = any(f.kind == "job" for f in [*facts, *new])
+        topics = interview.close_topics(topics, closed, matches, has_job)
         following = topic if stay else interview.first_open(topics)
         if read.answer_is == "off_topic" and stay:
             next_turn = {**_turn(topic), "question": turn["question"], "note": OFF_TOPIC}
         else:
             next_turn = _turn(following)
             same = following and expected and following.id == expected.id
-            if same and interviewer.usable(read.question, earlier):
+            # After the last ask, the model may still chase the old topic. Then the planned question is used.
+            still_chasing = not stay and (read.follow_up or read.answer_is == "vague")
+            if same and not still_chasing and interviewer.usable(read.question, earlier):
                 next_turn |= {"question": read.question,
                               "why": "" if leaks_secret(read.why) else read.why}
         said = f"Question {number}: saved {len(new)} fact(s)"
@@ -283,12 +287,17 @@ class Steps:
         reply = await writer.write_lines(
             self.model, JobProfile(**s["job"]), [Match(**m) for m in s["matches"]], facts,
             s["failed"] or None)
-        lines = [c.model_dump() for c in reply.data.lines if not leaks_secret(c.text)]
+        lines = [_right_place(c, facts).model_dump() for c in reply.data.lines if not leaks_secret(c.text)]
+        if attempt == 1:
+            lines += _own_words(facts, lines)
         places = [f["claim"]["place"] for f in s["failed"]]
         for number, line in enumerate(lines):
             line["place"] = places[min(number, len(places) - 1)] if places else number
-        return {"pending": lines, "tries": attempt,
-                "activity": [_step("Writer", f"Try {attempt}: wrote {len(lines)} lines", reply)]}
+        fresh = _without_repeats(lines, s["draft"])
+        said = f"Try {attempt}: wrote {len(lines)} lines"
+        if len(fresh) < len(lines):
+            said += f", dropped {len(lines) - len(fresh)} that repeated another"
+        return {"pending": fresh, "tries": attempt, "activity": [_step("Writer", said, reply)]}
 
     async def check(self, s: State) -> dict:
         """Code compares each line first. Agent 4 judges what is left."""
@@ -383,9 +392,11 @@ class Steps:
                 continue
             proof = [i for i in row.fact_ids if i in ids]
             status = row.status if proof else "missing"  # no fact, no match
+            # A close fact makes a gap worth a question. With no close fact, the agent decides.
+            plausible = status == "transferable" or (status == "missing" and row.worth_asking)
             result.append(m.model_copy(update={
                 "status": status, "fact_ids": proof, "reason": row.reason,
-                "worth_asking": row.worth_asking and m.must_have and status != "matched"}))
+                "worth_asking": m.must_have and plausible}))
         return result, reply
 
 
@@ -394,6 +405,55 @@ class Steps:
 
 def _facts(s: State) -> list[Fact]:
     return [Fact(**f) for f in s.get("facts", [])]
+
+
+def _own_words(facts: list[Fact], lines: list[dict]) -> list[dict]:
+    """A job the Writer left empty gets the old CV's own duties. An honest line is better than a gap."""
+    written = {line["under"] for line in lines if line["section"] == "experience"}
+    return [
+        Claim(section="experience", text=duty.text, fact_ids=[duty.id], under=job.id).model_dump()
+        for job in facts if job.kind == "job" and job.id not in written
+        for duty in [f for f in facts if f.kind == "duty" and f.under == job.id and f.source == "cv"][:3]
+    ]
+
+
+def _right_place(line: Claim, facts: list[Fact]) -> Claim:
+    """A work line needs a real job above it. Work without a job, such as a study project, goes under Projects."""
+    by_id = {f.id: f for f in facts}
+    jobs = {f.id for f in facts if f.kind == "job"}
+    if line.section != "experience" or line.under in jobs:
+        return line
+    named = [by_id[i] for i in line.fact_ids if i in by_id]
+    homes = {f.id if f.kind == "job" else f.under for f in named} & jobs
+    if len(homes) == 1:
+        return line.model_copy(update={"under": homes.pop()})
+    return line if homes else line.model_copy(update={"section": "projects", "under": ""})
+
+
+def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:
+    """Drop a line that says what the CV already says, in the same or nearly the same words."""
+    kept, fresh = list(draft), []
+    for line in lines:
+        if not any(_same(line, other) for other in kept):
+            kept.append(line)
+            fresh.append(line)
+    return fresh
+
+
+SMALL_WORDS = set("a an and after at by during following for from in of on since the to was were when with".split())
+
+
+def _same(one: dict, two: dict) -> bool:
+    """The same text anywhere, or 4 of 5 words, every number and every name shared by two lines under the same job."""
+    a, b = (plain(x["text"]).rstrip(".") for x in (one, two))
+    if a == b:
+        return True
+    if one["section"] == "skills" or (one["section"], one["under"]) != (two["section"], two["under"]):
+        return False
+    if names_in(one["text"]) != names_in(two["text"]):  # the original text, because names are found by their capitals
+        return False
+    first, second = (set(re.findall(r"[\w%]+", text)) - SMALL_WORDS for text in (a, b))
+    return numbers_in(a) == numbers_in(b) and len(first & second) >= 0.8 * len(first | second)
 
 
 def _turn(topic: Topic | None) -> dict:

@@ -50,6 +50,15 @@ class PacedModel(ModelClient):
         return await super()._send(agent, messages, temperature, max_tokens)
 
 
+def newest_prompts() -> list[str]:
+    """The prompt versions in use, such as writer.v4. Older versions stay in the folder as history."""
+    newest: dict[str, int] = {}
+    for file in PROMPTS.glob("*.md"):
+        name, version = file.stem.rsplit(".v", 1)
+        newest[name] = max(newest.get(name, 0), int(version))
+    return [f"{name}.v{version}" for name, version in sorted(newest.items())]
+
+
 class SingleAgent(PacedModel):
     """The baseline: one agent with the same model, prompts, code checks and limits.
 
@@ -64,7 +73,7 @@ class SingleAgent(PacedModel):
 
     def _messages(self, prompt: str, material: str) -> list[dict]:
         everything = "\n\n".join(
-            f"# JOB {p.stem}\n{load_prompt(p.stem)}" for p in sorted(PROMPTS.glob("*.md")))
+            f"# JOB {name}\n{load_prompt(name)}" for name in newest_prompts())
         return [
             {"role": "system", "content": "You are one agent and you do every job below yourself. "
              "Each message names the job to do now.\n\n" + everything},
@@ -81,6 +90,6 @@ class SingleAgent(PacedModel):
 
 
 def judge_settings() -> config.Settings:
-    """The judge is another model than the Writer, always on Google."""
-    names = dict.fromkeys(("judge", "candidate_judge"), JUDGE_MODEL)
+    """The judge and the simulated candidate run on another model than the agents, on Google."""
+    names = dict.fromkeys(("judge", "candidate"), JUDGE_MODEL)
     return replace(config.load_settings(), provider="google", models=names)

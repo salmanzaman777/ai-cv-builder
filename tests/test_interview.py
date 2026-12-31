@@ -2,7 +2,8 @@
 
 from app import config, schemas as sc
 from app.agents.interviewer import read_answer, read_cv, usable
-from app.interview import close_topics, first_matches, first_open, is_weak_match, topics_for_new_cv, topics_for_old_cv
+from app.facts import in_words
+from app.interview import UNPAID, close_topics, first_matches, first_open, is_weak_match, topics_for_new_cv, topics_for_old_cv
 from tests.samples import CV_TEXT, FACTS, JOB
 from tests.test_llm import client
 
@@ -25,6 +26,21 @@ def test_a_topic_closes_after_two_asks_or_a_match():
     topics[0].asked = config.MAX_ASKS_PER_TOPIC
     matches[1].status = "matched"
     assert first_open(close_topics(topics, set(), matches)).need == "N3"
+
+
+def test_unpaid_work_is_asked_about_only_when_there_is_no_job():
+    matches = first_matches(JOB)
+    topics = topics_for_new_cv(matches)
+    still_open = lambda **k: [t.about for t in close_topics(topics, set(), matches, **k) if t.open]  # noqa: E731
+    assert UNPAID in still_open() and UNPAID not in still_open(has_job=True)
+
+
+def test_a_finished_degree_keeps_the_persons_words():
+    """The letter said "I am completing" about a degree that was finished in June."""
+    degree = sc.Fact(id="F1", kind="education", text="BS in Statistics, June 2026", source="answer", where="Question 1",
+                     quote="I finished a BS in Statistics in June 2026")
+    assert "I finished a BS" in in_words(degree)
+    assert in_words(degree.model_copy(update={"source": "cv"})) == degree.text
 
 
 def test_fewer_than_half_of_the_must_haves_is_a_weak_match():
