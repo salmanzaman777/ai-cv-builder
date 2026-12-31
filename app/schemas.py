@@ -1,8 +1,8 @@
 """The shapes that agents, code and the API pass to each other. Pydantic checks every one."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, BeforeValidator, Field
 
 # ---------------------------------------------------------------- Agent 1: Job analyst
 
@@ -32,11 +32,22 @@ class JobProfile(BaseModel):
 # ---------------------------------------------------------------- Agent 2: Interviewer
 
 
+def _study_kind(value: object) -> str:
+    """The model sometimes writes `degree` or `course`. Only two words are used here."""
+    word = str(value).casefold()
+    return "certificate" if any(w in word for w in ("cert", "course", "licen", "training")) else "education"
+
+
+def _other_kind(value: object) -> str:
+    """An unknown kind is kept as `other`. A fact must not be lost over its label."""
+    return value if value in ("skill", "duty", "project", "language", "personal") else "other"
+
+
 class ReadDuty(BaseModel):
     """One thing the person did, with their exact words."""
 
     text: str
-    quote: str
+    quote: str = ""
     needs: list[str] = Field(default_factory=list, description="IDs such as N2")
     contradicts: str = Field(default="", description="ID of an earlier fact this disagrees with")
 
@@ -48,7 +59,7 @@ class ReadJob(BaseModel):
     employer: str = ""
     start: str = ""
     end: str = ""
-    quote: str
+    quote: str = ""
     duties: list[ReadDuty] = Field(default_factory=list)
     contradicts: str = ""
 
@@ -56,20 +67,20 @@ class ReadJob(BaseModel):
 class ReadEducation(BaseModel):
     """A degree or certificate."""
 
-    kind: Literal["education", "certificate"]
+    kind: Annotated[Literal["education", "certificate"], BeforeValidator(_study_kind)] = "education"
     name: str
     place: str = ""
     date: str = ""
-    quote: str
+    quote: str = ""
     needs: list[str] = Field(default_factory=list)
 
 
 class ReadOther(BaseModel):
     """Anything else worth keeping. `under` names the job it belongs to, if any."""
 
-    kind: Literal["skill", "duty", "project", "language", "personal", "other"]
+    kind: Annotated[Literal["skill", "duty", "project", "language", "personal", "other"], BeforeValidator(_other_kind)] = "other"
     text: str
-    quote: str
+    quote: str = ""
     under: str = Field(default="", description="ID of an earlier job fact, such as F1")
     needs: list[str] = Field(default_factory=list)
     contradicts: str = ""

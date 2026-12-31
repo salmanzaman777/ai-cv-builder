@@ -76,7 +76,7 @@ async def find_unsupported(judge: ModelClient, source: str, lines: list[str]) ->
         return []
     numbered = "\n".join(f"{n}. {line}" for n, line in enumerate(lines, 1))
     reply = await judge.ask(
-        "judge", "judge_facts.v1", as_material("MATERIAL", f"SOURCE:\n{source}\nLINES:\n{numbered}"),
+        "judge", "judge_facts.v2", as_material("MATERIAL", f"SOURCE:\n{source}\nLINES:\n{numbered}"),
         Verdicts, temperature=0.0, max_tokens=5000)
     given = {v.line: v for v in reply.data.verdicts}
     return [

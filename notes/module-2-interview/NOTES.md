@@ -29,7 +29,9 @@ It collects facts about the person. If there is an old CV, it reads that first a
 
 ## Tests
 
-35 tests pass, 23 of them new. The real AI has not run on this module yet.
+35 tests pass, 23 of them new. On the real AI, it copied all 12 facts of a test CV word for word and ignored an order hidden in the text.
+
+My first full test found a real bug. Without a CV, the AI sent back jobs and degrees in the wrong shape and the interview stopped. The fix has two parts: its instructions (version 2) now show an example of each, and the code accepts a missing label. Every word is still checked against the answer.
 
 ## Questions I may be asked
 

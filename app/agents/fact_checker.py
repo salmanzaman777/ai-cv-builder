@@ -4,7 +4,7 @@ from app.llm import ModelClient, Reply, as_material
 from app.schemas import Claim, Fact, Verdicts
 
 NAME = "fact_checker"
-PROMPT = "fact_checker.v1"
+PROMPT = "fact_checker.v2"
 
 
 async def check_lines(

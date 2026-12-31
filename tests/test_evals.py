@@ -120,11 +120,11 @@ async def test_the_single_agent_sees_its_own_work_and_the_four_do_not():
 
     solo._send = send
     for _ in range(KEPT_EXCHANGES + 3):
-        reply = await solo.ask("writer", "writer.v2", "the material", sc.JobProfile)
+        reply = await solo.ask("writer", "writer.v3", "the material", sc.JobProfile)
     assert isinstance(reply, Reply) and len(solo.last) == 2 + 2 * KEPT_EXCHANGES
     rules = solo.last[0]["content"]
-    assert "JOB fact_checker.v1" in rules and "the material" in solo.last[1]["content"]
-    assert "JOB writer.v2" in rules and "JOB writer.v1" not in rules  # one version of each job
+    assert "JOB fact_checker.v2" in rules and "the material" in solo.last[1]["content"]
+    assert "JOB writer.v3" in rules and "JOB writer.v2" not in rules  # one version of each job
 
 
 async def test_the_pace_stays_under_the_free_limit(monkeypatch):

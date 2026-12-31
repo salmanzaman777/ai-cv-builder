@@ -14,6 +14,7 @@ def keep_proven(
 ) -> tuple[list[Fact], dict[str, list[str]], list[str]]:
     """Number each fact whose quote really stands in the source.
 
+    If the model gave no quote, the copied names must stand in the source instead.
     Returns the new facts, the needs each one serves, and a short reason for each one dropped.
     `asked` is the question: "Yes" may confirm a name that the question used.
     """
@@ -27,6 +28,7 @@ def keep_proven(
     def add(kind, text, quote, *, fixed=None, under="", serves=(), contradicts="") -> str:
         nonlocal number
         fixed = {k: v.strip() for k, v in (fixed or {}).items() if v and v.strip()}
+        quote = quote.strip() or max(fixed.values(), key=len, default=text)  # still checked word for word below
         problem = _problem(text, quote, fixed, source_text, asked)
         if problem or plain(text) in already:
             if problem:

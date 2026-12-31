@@ -5,7 +5,7 @@ from app.llm import ModelClient, Reply, as_material
 from app.schemas import Draft, Fact, JobProfile, Match
 
 NAME = "writer"
-PROMPT = "writer.v2"
+PROMPT = "writer.v3"
 
 
 async def write_lines(

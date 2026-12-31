@@ -70,7 +70,7 @@ async def read_answer(
         + "\n"
         + as_material("ANSWER", answer)
     )
-    return await model.ask(NAME, "interviewer_answer.v1", material, AnswerReading, temperature=0.2)
+    return await model.ask(NAME, "interviewer_answer.v2", material, AnswerReading, temperature=0.2)
 
 
 def usable(question: str, earlier: list[str]) -> bool:

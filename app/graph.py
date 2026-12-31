@@ -284,6 +284,8 @@ class Steps:
             self.model, JobProfile(**s["job"]), [Match(**m) for m in s["matches"]], facts,
             s["failed"] or None)
         lines = [c.model_dump() for c in reply.data.lines if not leaks_secret(c.text)]
+        if attempt == 1:
+            lines += _own_words(facts, lines)
         places = [f["claim"]["place"] for f in s["failed"]]
         for number, line in enumerate(lines):
             line["place"] = places[min(number, len(places) - 1)] if places else number
@@ -399,6 +401,16 @@ class Steps:
 
 def _facts(s: State) -> list[Fact]:
     return [Fact(**f) for f in s.get("facts", [])]
+
+
+def _own_words(facts: list[Fact], lines: list[dict]) -> list[dict]:
+    """A job the Writer left empty gets the old CV's own duties. An honest line is better than a gap."""
+    written = {line["under"] for line in lines if line["section"] == "experience"}
+    return [
+        Claim(section="experience", text=duty.text, fact_ids=[duty.id], under=job.id).model_dump()
+        for job in facts if job.kind == "job" and job.id not in written
+        for duty in [f for f in facts if f.kind == "duty" and f.under == job.id and f.source == "cv"][:3]
+    ]
 
 
 def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:

@@ -219,7 +219,7 @@ async def test_an_edited_employer_is_the_candidates_own_word(web, world):
     assert (await web.post(f"/sessions/{session}/cv", json=body)).status_code == 201
     view = (await web.get(f"/sessions/{session}")).json()
     assert view["facts"][0]["source"] == "edit" and view["facts"][0]["text"] == "Operations manager, Example Mobile (2020 to 2024)"
-    assert "Speaks Urdu" in world.model.materials[world.model.calls.index("writer.v2")]
+    assert "Speaks Urdu" in world.model.materials[world.model.calls.index("writer.v3")]
 
 
 async def test_old_sessions_are_deleted_by_the_hourly_check(web, world):

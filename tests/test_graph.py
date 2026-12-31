@@ -92,6 +92,14 @@ async def test_a_repeated_line_is_written_once(run_b, model):
     assert any("dropped 2 that repeated another" in step["said"] for step in state["activity"])
 
 
+async def test_an_empty_draft_falls_back_to_the_old_cvs_own_words(run_b, model):
+    """A nurse who applied for an accounting job got a CV with no lines at all."""
+    model.writer = lambda _: sc.Draft(lines=[])
+    state = await finish_b(run_b)
+    assert [c["text"] for c in state["draft"]] == [
+        "Bills are printed on time every month", "In charge of a team of 8 who moved billing to Azure in 2023"]
+
+
 async def test_a_match_without_a_fact_is_not_a_match(run_b, model):
     model.gaps["N4"] = ("matched", ["F99"], False)
     state = await run_b.start()
@@ -158,7 +166,7 @@ async def test_unconfirmed_facts_never_reach_the_writer(run_b, model):
     for f in facts:
         f["confirmed"] = f["confirmed"] and f["text"] != "Excel"
     await run_b.generate(facts)
-    sent = model.materials[model.calls.index("writer.v2")]
+    sent = model.materials[model.calls.index("writer.v3")]
     assert "Azure" in sent and "Excel" not in sent and "Married" not in sent
 
 
