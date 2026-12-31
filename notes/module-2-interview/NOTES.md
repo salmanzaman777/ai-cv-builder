@@ -1,0 +1,43 @@
+# Module 2: Interview
+
+Claude wrote the code and these notes for me. I reviewed them, and I commit and push every change myself.
+
+## What it does
+
+It collects facts about the person. If there is an old CV, it reads that first and asks only about the gaps. If not, it asks everything, one question at a time.
+
+## How it works
+
+1. The app reads a PDF, Word, TXT or MD file.
+2. It takes out the name, email, phone and links before the AI sees anything.
+3. The Interviewer lists facts, each with the person's exact words as proof.
+4. Code drops any fact whose proof is not really in the text.
+5. Code picks the next topic. The AI only words the question.
+
+## Main files
+
+- `app/agents/interviewer.py`: the agent
+- `app/parsing/`: reads the file and hides contact details
+- `app/facts.py`: keeps only facts with real proof
+- `app/interview.py`: plans the topics and decides when to stop
+
+## My choices
+
+- **12 questions at most, 2 for each topic:** enough to learn the facts without tiring anyone.
+- **"I don't have this" is a good answer:** the gap stays open and nothing is made up.
+- **One agent, three tasks:** reading a CV, comparing it and reading answers all follow the same rules.
+
+## Tests
+
+35 tests pass, 23 of them new. The real AI has not run on this module yet.
+
+## Questions I may be asked
+
+**Why does every fact need proof?**
+Without it, the AI could invent a skill and nobody would notice.
+
+**Why does code end the interview, and not the AI?**
+Code always stops at the limit. An AI might go on forever.
+
+**What if the CV is a scan?**
+There is no text to read, so the app says that and asks for another file.
