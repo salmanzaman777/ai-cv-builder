@@ -11,7 +11,7 @@ It checks every line before anyone sees it, and joins all the agents into one fl
 1. Code checks each line first. A number, name or tool that is not in the facts is refused.
 2. The Fact-Checker then checks the meaning. For example, "led" is refused when the person said "helped".
 3. A refused line goes back to the Writer with the reason, three tries at most.
-4. If it still fails, code removes it.
+4. If it still fails, code removes it. The true fact behind it stays in the person's own words, if it passes the code check and its place is known: its own job, Projects or Skills.
 
 ## The agents
 

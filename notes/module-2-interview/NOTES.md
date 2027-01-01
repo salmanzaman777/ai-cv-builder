@@ -9,7 +9,7 @@ It collects facts about the person. If there is an old CV, it reads that first a
 ## How it works
 
 1. The app reads a PDF, Word, TXT or MD file.
-2. It takes out the name, email, phone and links before the AI sees anything.
+2. It takes out the name, email, phone and links before the AI sees anything. A company with the same name, such as Khan Traders for a Nadia Khan, stays readable.
 3. The Interviewer lists facts, each with the person's exact words as proof.
 4. Code drops any fact whose proof is not really in the text.
 5. Code picks the next topic. The AI only words the question.

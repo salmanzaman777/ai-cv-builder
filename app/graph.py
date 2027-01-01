@@ -116,10 +116,26 @@ def review_step(s: State, kept: dict) -> dict:
 
 
 def remove_lines(s: State) -> dict:
-    """Leave out every line that still fails when the tries are used up."""
-    removed = [f["claim"]["text"] for f in s["failed"]]
-    return {"failed": [], "report": {"removed": removed},
-            "activity": [_code_step("Line remover", f"Removed {_many(len(removed), 'line')} that kept failing")]}
+    """Leave out every line that still fails when the tries are used up. Its true facts stay, in the person's words.
+
+    Each fact goes under its own job, not where the refused line stood, and passes the same code check as any line.
+    """
+    failed, facts = [f["claim"] for f in s["failed"]], {f.id: f for f in _facts(s) if f.confirmed}
+    job, saved = JobProfile(**s["job"]), []
+    for line in failed:
+        for fact in [facts[i] for i in line["fact_ids"] if i in facts]:
+            own = _own_line(fact)
+            if own and not check_claim(own, facts, job) and not _told(own, [*s["draft"], *saved]):
+                saved.append({**own.model_dump(), "place": line["place"]})
+    draft = sorted(_without_repeats(saved, s["draft"]), key=lambda line: line["place"])
+    saved = [line for line in saved if line in draft]
+    said = f"Removed {_many(len(failed), 'line')} that kept failing"
+    if saved:
+        said += f", kept {_many(len(saved), 'fact')} in the person's own words"
+    return {"failed": [], "report": {"removed": [line["text"] for line in failed]}, "draft": draft,
+            "verdicts": [Verdict(claim=line["text"], fact_ids=line["fact_ids"], supported=True, by="code",
+                                 reason="These are the person's own words", attempt=s["tries"]).model_dump() for line in saved],
+            "activity": [_code_step("Line remover", said)]}
 
 
 def ats_score(s: State) -> dict:
@@ -298,7 +314,7 @@ class Steps:
         for number, line in enumerate(lines):
             line["place"] = places[min(number, len(places) - 1)] if places else number
         return {"pending": lines, "tries": attempt,
-                "activity": [_step("Writer", f"Try {attempt}: wrote {len(lines)} lines", reply)]}
+                "activity": [_step("Writer", f"Try {attempt}: wrote {_many(len(lines), 'line')}", reply)]}
 
     async def check(self, s: State) -> dict:
         """Code compares each line first. Agent 4 judges what is left."""
@@ -421,6 +437,41 @@ def _own_words(facts: list[Fact], lines: list[dict]) -> list[dict]:
         for job in facts if job.kind == "job" and job.id not in written
         for duty in [f for f in facts if f.kind == "duty" and f.under == job.id and f.source == "cv"][:3]
     ]
+
+
+FIRST_PERSON = re.compile(r"\b(?:I|my|me|we|our)\b", re.I)
+NOT_FOR_A_CV = re.compile(  # not done, only wished for, half a sentence, or with a hidden name in it
+    r"^(?:am|and|(?:ha(?:ve|d) )?no|want|would|will|(?:hope|plan|need|like) to)\b"
+    r"|\b(?:never|not|cannot)\b|n['\u2019]t\b|\[name\]", re.I)
+
+
+def _as_cv_line(fact: Fact) -> str:
+    """A fact as a CV line: `I ran two shops` becomes `Ran two shops.` Empty if it cannot stand in a CV as it is."""
+    said = fact.text.strip().rstrip(".")
+    text = re.sub(r"^I(?:['\u2019]ve)?(?: also)? ", "", said, flags=re.I)
+    about_me = text != said or said.lower().startswith("we ")  # "we" stays: the work of a team is not one person's
+    if fact.kind not in ("duty", "project", "other") or NOT_FOR_A_CV.search(text):
+        return ""
+    return f"{text[:1].upper()}{text[1:]}." if about_me or not FIRST_PERSON.search(text) else ""
+
+
+def _own_line(fact: Fact) -> Claim | None:
+    """The fact as a line in its own place: a skill under Skills, work under its job, a project with no job under Projects."""
+    if fact.kind == "skill":
+        section, under, text = "skills", "", fact.text.strip()
+        usable = not FIRST_PERSON.search(text) and not NOT_FOR_A_CV.search(text)
+    else:
+        section = "projects" if fact.kind == "project" and not fact.under else "experience"
+        under, text, usable = fact.under, _as_cv_line(fact), True
+    return Claim(section=section, under=under, text=text, fact_ids=[fact.id]) if usable and 2 <= len(text) <= 400 else None
+
+
+def _told(own: Claim, draft: list[dict]) -> bool:
+    """True when accepted lines about this fact hold its numbers, its names and 4 of 5 of its words."""
+    said = " ".join(line["text"] for line in draft if line["section"] == own.section and own.fact_ids[0] in line["fact_ids"])
+    words = set(_words(plain(own.text)))
+    return (numbers_in(own.text) <= numbers_in(said) and names_in(own.text) <= names_in(said)
+            and len(words & set(_words(plain(said)))) >= 0.8 * len(words))
 
 
 def _right_place(line: Claim, facts: list[Fact]) -> Claim:

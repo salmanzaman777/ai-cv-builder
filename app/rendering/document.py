@@ -94,7 +94,8 @@ def build_document(draft: list[Claim], facts: list[Fact], contact: dict[str, str
         ]
         if entries:
             sections.append(Section(title=title, entries=entries))
-    skills = list(dict.fromkeys(s.rstrip(".") for s in lines("skills")))
+    degrees = {f.fixed.get("name", "").lower() for f in keep if f.kind in ("education", "certificate")}
+    skills = [s for s in dict.fromkeys(s.rstrip(".") for s in lines("skills")) if s.lower() not in degrees]
     if skills:
         sections.append(Section(title="Skills", entries=[Entry(lines=[", ".join(skills)])]))
     languages = [f.text for f in keep if f.kind == "language"]

@@ -7,11 +7,14 @@ import docx
 import pytest
 
 from app import schemas as sc
+from app.agents.interviewer import fact_lines
 from app.facts import keep_proven
 from app.guardrails import names_in, numbers_in
 from app.parsing.files import CvFileError, read_cv_file
 from app.parsing.intake import take_in_cv
 from app.parsing.privacy import find_contact, hide_contact
+from app.rendering.document import build_document
+from app.service import _apply_review
 
 
 def pdf_with(text):
@@ -69,6 +72,37 @@ def test_contact_details_are_hidden():
     hidden = hide_contact(text, "Sana M. Sample")
     assert "ample" not in hidden and "4567" not in hidden and "2018-2020" in hidden
     assert find_contact(text) == {"email": "sana@example.com", "phone": "+92 300 123 4567", "link": "linkedin.com/in/sana"}
+
+
+@pytest.mark.parametrize("text", [
+    "Supervisor, Example Stores", "Diploma, Example Technical College", "Clerk at Example & Sons", "example traders",
+    "Example Steel Mills Ltd", "Cook, Example and Brown Restaurant", "Clerk at Example Stores in Lahore", "Example Stores 2019"])
+def test_a_company_that_shares_the_persons_name_stays_readable(text):
+    """Seen on the live app: `Example Stores` was printed as `[name] Stores`."""
+    assert hide_contact(text, "Nadia Example") == text
+
+
+@pytest.mark.parametrize("text", [
+    "NADIA EXAMPLE Store Manager", "Nadia\nExample", "Nadia Q. Example", "Ms Example led 8 people", "Example, Nadia",
+    "Nadia worked at the steel mills", "Example worked in Lahore", "NADIA B. EXAMPLE School Teacher", "Ms Example Store Manager",
+    "Nadia Bibi Example Hospital Nurse", "Example, Nadia Hotel Manager", "Nadia co-founded a charity", "Nadia Group leader",
+    "NADIA AT BROWN STORES"])
+def test_the_persons_own_name_is_still_hidden(text):
+    hidden = hide_contact(text, "Nadia Example").lower()
+    assert "nadia" not in hidden and "example" not in hidden
+
+
+def test_a_company_right_under_the_name_stays_readable():
+    assert hide_contact("Nadia Example\nExample Stores, clerk", "Nadia Example") == "[name]\nExample Stores, clerk"
+
+
+def test_an_employer_typed_in_the_review_is_printed_but_the_ai_never_sees_the_name():
+    job = sc.Fact(id="F1", kind="job", text="Cook", fixed={"title": "Cook"}, source="cv", where="CV", quote="Cook", confirmed=True)
+    typed = {"title": "Cook", "employer": "Self-employed, Nadia Example"}
+    review = sc.ReviewIn(contact=sc.Contact(name="Nadia Example"), facts=[sc.FactChange(id="F1", fixed=typed)])
+    fact = sc.Fact(**_apply_review({"facts": [job.model_dump()]}, review)["facts"][0])
+    assert fact.fixed == typed and "Nadia" not in fact_lines([fact]) + fact.quote and "Example" not in fact_lines([fact]) + fact.quote
+    assert "Nadia Example" in build_document([], [fact], {"name": "Nadia Example"}).sections[0].entries[0].heading
 
 
 def test_numbers_and_names():

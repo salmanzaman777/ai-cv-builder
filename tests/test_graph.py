@@ -3,7 +3,7 @@
 from itertools import permutations
 
 from app import schemas as sc
-from app.graph import _without_repeats
+from app.graph import _as_cv_line, _without_repeats, remove_lines
 from tests.conftest import JOB
 
 
@@ -275,11 +275,84 @@ async def test_a_planted_lie_is_refused_shown_and_removed(run_b, model):
     assert len(state["draft"]) == len(honest)
 
 
+async def test_a_true_fact_stays_when_every_line_about_it_was_refused(run_b, model):
+    """Seen on the live app: the best result of a CV was lost, because each new line added a cause to it."""
+    first, team, bills, skill = model.writer(None).lines
+    lie = bills.model_copy(update={"text": "Made billing faster, so bills are printed on time every month."})
+    drafts = iter([[first, team, lie, skill], [lie], [lie]])
+    model.writer = lambda _: sc.Draft(lines=next(drafts))
+    model.fact_checker = lambda material: sc.Verdicts(verdicts=[
+        sc.ReadVerdict(line=int(b.split(":")[0]), supported="faster" not in b, reason="No cause in the facts")
+        for b in material.split("LINE ")[1:]])
+    state = await finish_b(run_b)
+    texts = [c["text"] for c in state["draft"]]
+    assert lie.text in state["report"]["removed"] and lie.text not in texts
+    assert "Bills are printed on time every month." in texts and "Bills are printed on time" in str(state["report"]["document"])
+
+
+def test_only_words_that_can_stand_in_a_cv_are_used():
+    def line(text, kind="duty"):
+        return _as_cv_line(sc.Fact(id="F2", kind=kind, text=text, source="answer", where="Question 1", quote=text))
+    assert line("I ran two shops") == "Ran two shops." and line("I also make a weekly report") == "Make a weekly report."
+    result = "Helped with new barcode scanners in 2023, picking mistakes went from 4% to 1.5%"
+    assert line(result) == result + "."
+    assert line("I am responsible for stock") == line("After my articles, calls went down") == line("Excel", "skill") == ""
+
+
+def after_refusal(facts, draft=(), under="F1"):
+    """What the CV says after one refused line that named every fact. Each fact is (kind, text, its job)."""
+    made = [sc.Fact(id=f"F{n}", kind=kind, text=text, under=job, source="cv", where="CV", quote=text, confirmed=True)
+            for n, (kind, text, job) in enumerate([("job", "Clerk, Alpha Mills", ""), ("job", "Driver, Beta Foods", ""), *facts], 1)]
+    line = {"section": "experience", "under": under, "text": "Refused.", "fact_ids": [f.id for f in made], "place": 1}
+    state = remove_lines({"facts": [f.model_dump() for f in made], "draft": list(draft), "tries": 3,
+                          "failed": [{"claim": line, "reason": "x"}], "job": JOB.model_dump()})
+    return [(c["section"], c["under"], c["text"]) for c in state["draft"]]
+
+
+def test_a_kept_fact_is_never_printed_in_a_wrong_place():
+    """A delivery for Beta Foods was printed under Alpha Mills, where the refused line stood."""
+    delivery = ("duty", "I delivered food to 30 shops a day", "F2")
+    for under in ("F1", ""):
+        assert after_refusal([delivery], under=under) == [("experience", "F2", "Delivered food to 30 shops a day.")]
+    for fact in (("other", "Taught 12 children to read at a charity", ""), ("duty", "Counted stock", "F99"),
+                 ("other", "Married with two children", "F1"), ("other", "I never used AWS", "F1"),
+                 ("other", "I want to learn AWS", "F1"), ("other", "I have no experience with SAP", "F1"),
+                 ("other", "I cannot drive", "F1"), ("skill", "I have not used SAP", ""),
+                 ("duty", "I and a friend ran a shop", "F1"), ("duty", "[name] led 8 people", "F1"), ("duty", "x" * 500, "F1")):
+        assert after_refusal([fact]) == []
+    assert after_refusal([("duty", "We won the 2023 sales award", "F1")]) == [("experience", "F1", "We won the 2023 sales award.")]
+
+
+def test_a_project_without_a_job_is_kept_under_projects():
+    """A student with no job would lose it. Charity work, or a project of an unknown job, still stays out."""
+    project = "I built a website for my college"
+    assert after_refusal([("project", project, "")]) == [("projects", "", "Built a website for my college.")]
+    assert after_refusal([("project", project, "F1")]) == [("experience", "F1", "Built a website for my college.")]
+    assert after_refusal([("project", project, "F99"), ("other", "Taught 12 children to read at a charity", "")]) == []
+
+
+def test_true_facts_that_were_still_lost_now_stay():
+    for said, printed in (
+            ("I led a team of 8 and we moved the billing system to Azure in 2023",
+             "Led a team of 8 and we moved the billing system to Azure in 2023."),
+            ("I helped my manager check the yearly budget", "Helped my manager check the yearly budget."),
+            ("Opened 3 sites in the US", "Opened 3 sites in the US."), ("I've trained 12 clerks", "Trained 12 clerks.")):
+        assert after_refusal([("duty", said, "F1")]) == [("experience", "F1", printed)]
+    assert after_refusal([("skill", "Excel", "")]) == [("skills", "", "Excel")]
+    accepted = {"section": "experience", "under": "F1", "fact_ids": ["F3"], "place": 0}
+    for half, whole in (("Sold tickets.", "Sold tickets and trained 12 clerks"),
+                        ("Answer customer emails.", "Answer customer emails and calls")):
+        assert after_refusal([("duty", whole, "F1")], [accepted | {"text": half}]) == [("experience", "F1", whole + ".")]
+    told = accepted | {"text": "Trained 12 clerks and sold tickets at the door."}
+    assert after_refusal([("duty", "Sold tickets and trained 12 clerks", "F1")], [told]) == [("experience", "F1", told["text"])]
+
+
 async def test_a_line_without_a_verdict_does_not_pass(run_b, model):
     model.fact_checker = lambda _: sc.Verdicts(verdicts=[])
     state = await finish_b(run_b)
-    assert state["verdicts"] and not any(v["supported"] for v in state["verdicts"])
-    assert state["draft"] == []
+    passed = [v for v in state["verdicts"] if v["supported"]]
+    assert {v["reason"] for v in passed} == {"These are the person's own words"}
+    assert {c["text"].rstrip(".") for c in state["draft"]} <= {f["text"].rstrip(".") for f in state["facts"]}
 
 
 async def test_the_fact_checker_judges_every_line_that_code_lets_pass(run_b):
