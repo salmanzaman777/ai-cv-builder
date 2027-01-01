@@ -274,7 +274,9 @@ class Steps:
             same = following and expected and following.id == expected.id
             # After the last ask, the model may still chase the old topic. Then the planned question is used.
             still_chasing = not stay and (read.follow_up or read.answer_is == "vague")
-            if same and not still_chasing and interviewer.usable(read.question, earlier):
+            # A need is asked about by name, not with "Is there anything else?"
+            too_open = following and following.need and "anything else" in read.question.lower()
+            if same and not still_chasing and not too_open and interviewer.usable(read.question, earlier):
                 next_turn["question"] = read.question
                 if read.why and not leaks_secret(read.why) and not ABOUT_THEM.search(read.why):
                     next_turn["why"] = read.why
@@ -335,7 +337,7 @@ class Steps:
                 decide(line, claim, False, problem, "code")
             else:
                 to_judge.append((line, claim))
-        steps = [_code_step("Code check", f"Refused {len(failed)} of {len(s['pending'])} lines")]
+        steps = [_code_step("Code check", f"Refused {len(failed)} of {_many(len(s['pending']), 'line')}")]
         if to_judge:
             reply = await fact_checker.check_lines(self.model, [c for _, c in to_judge], facts)
             given = {v.line: v for v in reply.data.verdicts}
@@ -344,7 +346,7 @@ class Steps:
                 decide(line, claim, bool(verdict and verdict.supported),
                        verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
             wrong = sum(not v.supported for v in verdicts if v.by == "fact_checker")
-            steps.append(_step("Fact-Checker", f"Refused {wrong} of {len(to_judge)} lines", reply))
+            steps.append(_step("Fact-Checker", f"Refused {wrong} of {_many(len(to_judge), 'line')}", reply))
         # Only now, so that a refused line can never push out a true one.
         draft = sorted(_without_repeats(good, s["draft"]), key=lambda line: line["place"])
         failed = [f for f in failed if not any(_adds_nothing(f["claim"], line) for line in draft)]
@@ -535,7 +537,8 @@ def _turn(topic: Topic | None) -> dict:
     """The next question, or an empty turn when nothing is left to ask."""
     if topic is None:
         return {}
-    why = "The job asks for this." if topic.need else "Employers look for this first."
+    why = ("The job asks for this." if topic.need else "Employers look for this first." if topic.id == "T1"
+           else "Your answer can show more of what this job needs.")
     return {"topic": topic.id, "question": topic.question, "why": why}
 
 

@@ -60,6 +60,21 @@ async def test_the_reason_for_a_question_speaks_to_the_person(run_a, model):
         assert turn["why"] and (turn["why"] == why) is shown
 
 
+async def test_a_must_have_is_asked_about_by_name(run_a, model):
+    """Seen on the live app: the question for a must-have was "Is there anything else?"."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(
+        answer_is="clear", question=f"Is there anything else to add {len(model.calls)}?")
+    state = await run_a.start()
+    asked = []
+    while await run_a.waiting_at() == ("ask",):
+        asked.append(state["turn"])
+        state = await run_a.answer("I ran a shop")
+    needs = {t["id"] for t in state["topics"] if t["need"]}
+    about_needs = [t["question"] for t in asked if t["topic"] in needs]
+    assert about_needs and all(q.startswith("The job asks for this") for q in about_needs)
+    assert len([t for t in asked if t["why"] == "Employers look for this first."]) == 1
+
+
 async def test_off_topic_brings_the_same_question_back(run_a, model):
     first = await run_a.start()
     model.interviewer_answer = lambda _: sc.AnswerReading(
