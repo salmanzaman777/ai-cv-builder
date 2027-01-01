@@ -75,7 +75,7 @@ def build_document(draft: list[Claim], facts: list[Fact], contact: dict[str, str
         sections.append(Section(title="Summary", entries=[Entry(lines=[" ".join(lines("summary"))])]))
     jobs = [
         Entry(
-            heading=", ".join(v for v in (f.fixed.get("title"), f.fixed.get("employer")) if v) or f.text,
+            heading=_capital(", ".join(v for v in (f.fixed.get("title"), f.fixed.get("employer")) if v) or f.text),
             dates=_dates(f), lines=lines("experience", f.id),
         )
         for f in keep if f.kind == "job"
@@ -87,7 +87,7 @@ def build_document(draft: list[Claim], facts: list[Fact], contact: dict[str, str
     for title, kind in (("Education", "education"), ("Certificates", "certificate")):
         entries = [
             Entry(
-                heading=", ".join(v for v in (f.fixed.get("name"), f.fixed.get("place")) if v) or f.text,
+                heading=_capital(", ".join(v for v in (f.fixed.get("name"), f.fixed.get("place")) if v) or f.text),
                 dates=show_date(f.fixed.get("date", "")),
             )
             for f in keep if f.kind == kind
@@ -108,6 +108,11 @@ def build_document(draft: list[Claim], facts: list[Fact], contact: dict[str, str
         contact=contact_line(contact),
         sections=sections,
     )
+
+
+def _capital(text: str) -> str:
+    """A heading starts with a capital letter, also when the person typed `private tutor`."""
+    return text[:1].upper() + text[1:]
 
 
 MONTHS = "jan feb mar apr may jun jul aug sep oct nov dec".split()

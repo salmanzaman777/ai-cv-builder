@@ -241,7 +241,9 @@ class Steps:
         matches = _add_matches(matches, needs)
         stay = allowed and (read.answer_is == "off_topic" or (
             read.follow_up and read.answer_is in ("vague", "dont_have")))
-        closed = set(read.closed_topics) | (set() if stay else {topic.id})
+        # A must-have is asked about at least once, unless a fact has already settled it.
+        too_soon = {t.id for t in topics if t.need and not t.asked}
+        closed = (set(read.closed_topics) - too_soon) | (set() if stay else {topic.id})
         closed -= {topic.id} if stay else set()
         # What the model expected to ask about next, before code adds what the facts settled.
         expected = topic if stay else next((t for t in topics if t.open and t.id not in closed), None)
@@ -431,29 +433,38 @@ def _right_place(line: Claim, facts: list[Fact]) -> Claim:
 
 
 def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:
-    """Drop a line that says what the CV already says, in the same or nearly the same words."""
-    kept, fresh = list(draft), []
+    """Say each thing once. Of two lines where one only repeats part of the other, the fuller one stays."""
+    fresh: list[dict] = []
     for line in lines:
-        if not any(_same(line, other) for other in kept):
-            kept.append(line)
+        if any(_adds_nothing(line, other) for other in [*draft, *fresh]):
+            continue
+        place = next((n for n, other in enumerate(fresh) if _adds_nothing(other, line)), None)
+        if place is None:
             fresh.append(line)
+        else:
+            fresh[place] = line
     return fresh
 
 
 SMALL_WORDS = set("a an and after at by during following for from in of on since the to was were when with".split())
 
 
-def _same(one: dict, two: dict) -> bool:
-    """The same text anywhere, or 4 of 5 words, every number and every name shared by two lines under the same job."""
-    a, b = (plain(x["text"]).rstrip(".") for x in (one, two))
+def _adds_nothing(line: dict, other: dict) -> bool:
+    """True when `other` already says it: the same text, a part of it, or nearly the same words."""
+    a, b = (plain(x["text"]).rstrip(".") for x in (line, other))
     if a == b:
         return True
-    if one["section"] == "skills" or (one["section"], one["under"]) != (two["section"], two["under"]):
+    if line["section"] == "skills" or (line["section"], line["under"]) != (other["section"], other["under"]):
         return False
-    if names_in(one["text"]) != names_in(two["text"]):  # the original text, because names are found by their capitals
+    names, more_names = names_in(line["text"]), names_in(other["text"])  # the original text: names have capitals
+    if not (names <= more_names and numbers_in(a) <= numbers_in(b)):
         return False
-    first, second = (set(re.findall(r"[\w%]+", text)) - SMALL_WORDS for text in (a, b))
-    return numbers_in(a) == numbers_in(b) and len(first & second) >= 0.8 * len(first | second)
+    words, more_words = (set(re.findall(r"[\w%]+", text)) - SMALL_WORDS for text in (a, b))
+    if words <= more_words:
+        return True
+    alike = 0.6 if line["section"] == "summary" else 0.8  # two summary lines often differ in one skill only
+    return (names == more_names and numbers_in(a) == numbers_in(b)
+            and len(words & more_words) >= alike * len(words | more_words))
 
 
 def _turn(topic: Topic | None) -> dict:

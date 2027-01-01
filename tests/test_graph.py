@@ -96,10 +96,10 @@ async def test_a_repeated_line_is_written_once(run_b, model):
 async def test_nearly_the_same_line_is_written_once(run_b, model):
     honest = model.writer(None).lines
     twin = honest[1].model_copy(update={"text": "Led the team of 8 that moved billing to Azure during 2023."})
-    other = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure."})  # no year: another line
-    model.writer = lambda _: sc.Draft(lines=[*honest, twin, other])
+    part = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure."})
+    model.writer = lambda _: sc.Draft(lines=[*honest, twin, part])
     texts = [c["text"] for c in (await finish_b(run_b))["draft"]]
-    assert twin.text not in texts and other.text in texts
+    assert twin.text not in texts and part.text not in texts and honest[1].text in texts
 
 
 def test_long_lines_that_differ_only_in_a_name_both_stay():
@@ -107,6 +107,24 @@ def test_long_lines_that_differ_only_in_a_name_both_stay():
     for one, two in (("for the Karachi warehouse", "for the Lahore warehouse"), ("in Excel", "in SAP")):
         lines = [{"section": "experience", "under": "F1", "text": text.format(end)} for end in (one, two)]
         assert _without_repeats(lines, []) == lines
+
+
+def test_the_fuller_of_two_lines_stays_and_two_like_summaries_become_one():
+    """Both were printed twice on the real AI."""
+    line = lambda text, section="projects": {"section": section, "under": "", "text": text}  # noqa: E731
+    short, full = line("Completed a 20-hour online Python course."), line("Completed a 20-hour online Python course in 2026.")
+    assert _without_repeats([short, full], []) == _without_repeats([full, short], []) == [full]
+    one = line("Marketing Lead with experience in campaign management, team leadership, and social media growth.", "summary")
+    two = line("Marketing Lead with experience in team leadership, social media campaigns, and budget management.", "summary")
+    assert _without_repeats([one, two], []) == [one]
+
+
+async def test_a_must_have_is_asked_about_before_it_can_close(run_a, model):
+    """The real model once closed "clear written English" without asking."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(answer_is="clear", closed_topics=["T2", "T3", "T4", "T5"])
+    await run_a.start()
+    state = await run_a.answer("I have never had a job")
+    assert state["turn"]["topic"] == "T4"  # the first must-have. T2 and T3 may close
 
 
 async def test_work_without_a_job_is_kept_under_projects(run_a, model):
