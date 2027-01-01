@@ -6,7 +6,7 @@ estimate and not any employer's real score.
 
 import re
 
-from app.guardrails import plain
+from app.guardrails import SMALL_WORDS, plain
 from app.schemas import JobProfile, Need
 
 HEADINGS = {
@@ -17,18 +17,28 @@ HEADINGS = {
 }
 
 
-def shows(need: Need, text: str) -> bool:
-    """True when any of the need's search words stands in the text as a whole word."""
+def _stems(text: str) -> set[str]:
+    """The words without their endings, so that `managing` and `managed` are the same."""
+    words = re.findall(r"[\w+#%]+", plain(text))
+    return {re.sub(r"(?<=\w{3})(?:ing|ed|es|s|e)$", "", word) for word in words if word not in SMALL_WORDS}
+
+
+GENERAL = _stems("experience knowledge years good strong skills")  # they say nothing about one need
+
+
+def shows(need: Need, cv_text: str) -> bool:
+    """True when the CV holds one of the need's search words, or one line holds every word of the need itself."""
+    text, own = plain(cv_text), _stems(need.name) - GENERAL
+    lines = [line for line in cv_text.splitlines() if not any(re.fullmatch(h, plain(line)) for h in HEADINGS.values())]
     return any(
         re.search(rf"(?<!\w){re.escape(plain(word))}(?:s|es)?(?!\w)", text)
         for word in need.search_words
-    )
+    ) or any(own and own <= _stems(line) for line in lines)
 
 
 def score(job: JobProfile, cv_text: str, *, pages: int, simple_layout: bool, has_contact: bool) -> dict:
     """Score one CV. Repeating a word earns nothing extra."""
-    text = plain(cv_text)
-    found = {need.name: shows(need, text) for need in job.needs}
+    found = {need.name: shows(need, cv_text) for need in job.needs}
     must = [n for n in job.needs if n.must_have]
     nice = [n for n in job.needs if not n.must_have]
     must_points, nice_points = (60, 20) if must and nice else (80, 0) if must else (0, 80)

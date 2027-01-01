@@ -11,7 +11,7 @@ from langgraph.types import interrupt
 
 from app import config, interview
 from app.agents import fact_checker, interviewer, job_analyst, letter_writer, writer
-from app.facts import keep_proven
+from app.facts import in_words, keep_proven
 from app.guardrails import (
     NUMBER_WORDS, SMALL_WORDS, check_about_job, check_claim, fact_words, is_quoted_from, leaks_secret, names_in, numbers_in,
     plain)
@@ -337,6 +337,8 @@ class Steps:
             problem = check_claim(claim, facts, job)
             if problem:
                 decide(line, claim, False, problem, "code")
+            elif _word_for_word(claim, facts):  # an AI can be wrong even here, and two equal texts need no judge
+                decide(line, claim, True, "These are the person's own words", "code")
             else:
                 to_judge.append((line, claim))
         steps = [_code_step("Code check", f"Refused {len(failed)} of {_many(len(s['pending']), 'line')}")]
@@ -461,6 +463,12 @@ def _as_cv_line(fact: Fact) -> str:
     if fact.kind not in ("duty", "project", "other") or NOT_FOR_A_CV.search(text):
         return ""
     return f"{text[:1].upper()}{text[1:]}." if about_me or not FIRST_PERSON.search(text) else ""
+
+
+def _word_for_word(claim: Claim, facts: dict[str, Fact]) -> bool:
+    """True when the line is one of its facts, without the `I` at the start."""
+    said = plain(claim.text).rstrip(".")
+    return bool(said) and any(said in (plain(in_words(facts[i])).rstrip("."), plain(_as_cv_line(facts[i])).rstrip(".")) for i in claim.fact_ids)
 
 
 def _own_line(fact: Fact) -> Claim | None:

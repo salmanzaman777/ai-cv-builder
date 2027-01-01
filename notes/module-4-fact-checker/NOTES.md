@@ -9,7 +9,7 @@ It checks every line before anyone sees it, and joins all the agents into one fl
 ## How it works
 
 1. Code checks each line first. A number, name or tool that is not in the facts is refused. So is a skill in words that the facts do not use, and a line under the wrong job.
-2. The Fact-Checker then checks the meaning. For example, "led" is refused when the person said "helped".
+2. After that check, a line in the person's own words passes at once. The Fact-Checker then checks the meaning of all other lines. For example, "led" is refused when the person said "helped".
 3. A refused line goes back to the Writer with the reason, three tries at most.
 4. If it still fails, code removes it. The true fact behind it stays in the person's own words, if it passes the code check and its place is known: its own job, Projects or Skills.
 
@@ -48,6 +48,8 @@ Claude then read all 8 finished CVs of the first practice evaluation line by lin
 - True sentences in the letter were refused because they named the employer. Now the employer of a fact counts as part of it, and the Fact-Checker sees where each fact happened.
 
 In the second practice round, Claude found no false line, but two repeats: a line that only said its own heading again, and one piece of work told twice. Code now drops both.
+
+In the third round the Fact-Checker refused a true line that stood word for word in the old CV, and the person's best result was lost. Now code accepts a line that is the same as its fact, because two equal texts need no judge. The Fact-Checker reads every line that says it in other words, and every sentence of the letter about the person.
 
 Two lines about the same work can still both stay if one holds a word from the facts that the other does not.
 

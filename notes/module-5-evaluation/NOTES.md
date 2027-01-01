@@ -36,7 +36,9 @@ It measures how honest and how good the CVs are, with numbers. It also shows if 
 
 The first practice run (v4) did its job: it showed real faults while the 10 unseen cases were still untouched. Four agents finished 5 of 5 cases, and the single agent 3 of 5. The judge missed the worst fault, a project under the wrong job. Claude found it by reading every line, and fixed the faults with a test for each.
 
-In the second round (v5, four agents only) the judge called 4 of 54 lines invented. Claude read them all: two are true ("Influencer marketing" for someone who works with 12 influencers), and two are loose wording ("performance changes"). Each need and its search words are now saved too, so a score can be explained later. The next round is v6.
+In the second round (v5, four agents only) the judge called 4 of 54 lines invented. Claude read them all: two are true ("Influencer marketing" for someone who works with 12 influencers), and two are loose wording ("performance changes"). Each need and its search words are now saved too, so a score can be explained later.
+
+In the third round (v6) no line was called invented, 0 of 43. One case is missing, because the free units of that day ran out. Reading it showed two faults of another kind: a true line was refused, and the score called a word missing that was there. Both are fixed. The next round is v7.
 
 ## Questions I may be asked
 

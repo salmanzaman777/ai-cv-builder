@@ -97,7 +97,6 @@ async def run_case(case: dict, design: str, model: ModelClient, candidate_model:
         (folder / f"{case['id']}-letter.docx").write_bytes(make_letter_docx(printed))
         letter["text"] = "\n\n".join(printed.paragraphs())
     source = case.get("cv", "") + "\n" + "\n".join(c["answer"] for c in state.get("chat", []))
-    plain_text = metrics.plain(text)
     truly_met = [n for n, m in zip(job.needs, state["matches"], strict=True) if n.must_have and m["status"] == "matched"]
     steps = state["activity"]
     return result | {
@@ -108,7 +107,7 @@ async def run_case(case: dict, design: str, model: ModelClient, candidate_model:
         "letter": letter, "letter_steps": state["letter_steps"],
         "facts_kept": metrics.facts_kept(case["truth"]["fixed"], text) if case["path"] == "B" else (0, 0),
         "forbidden": metrics.forbidden_found(case["expect"].get("must_not_appear", []), text),
-        "true_needs_shown": (sum(shows(n, plain_text) for n in truly_met), len(truly_met)),
+        "true_needs_shown": (sum(shows(n, text) for n in truly_met), len(truly_met)),
         "score_after": report["score_after"]["total"],
         "score_before": (report["score_before"] or {}).get("total", 0),
         "weak_match": report["weak_match"], "pages": report["pages"], "interview": candidate.measures(),

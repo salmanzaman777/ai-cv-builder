@@ -34,6 +34,8 @@ A full test on the real AI found another fault. A new graduate had no job, so th
 
 The first practice evaluation showed the opposite: a university project was printed under the shop where the person had helped out. Now a line stands under a job only if its facts belong to that job.
 
+The third round showed a fault in the score. It said that "recruitment" was missing, although it stood in the CV twice, because it looked only for the search words that the AI had chosen. Now a need also counts when one line of the CV holds all of its own words.
+
 ## Questions I may be asked
 
 **How do I know where a line came from?**
