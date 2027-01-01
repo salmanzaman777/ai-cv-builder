@@ -8,7 +8,7 @@ It checks every line before anyone sees it, and joins all the agents into one fl
 
 ## How it works
 
-1. Code checks each line first. A number, name or tool that is not in the facts is refused.
+1. Code checks each line first. A number, name or tool that is not in the facts is refused. So is a skill in words that the facts do not use, and a line under the wrong job.
 2. The Fact-Checker then checks the meaning. For example, "led" is refused when the person said "helped".
 3. A refused line goes back to the Writer with the reason, three tries at most.
 4. If it still fails, code removes it. The true fact behind it stays in the person's own words, if it passes the code check and its place is known: its own job, Projects or Skills.
@@ -40,6 +40,14 @@ It checks every line before anyone sees it, and joins all the agents into one fl
 On the real AI, the Fact-Checker caught 14 of 15 planted lies and refused none of the 15 true lines. The one it missed turned "with sales up 38%" into "raised sales by 38%". Version 2 of its instructions now covers cause and effect. With it, all 15 lies were caught and again no true line was refused. I used these same lines while improving the instructions, so the 10 unseen cases are the fairer test.
 
 A later test showed one more slip. "31 students were given extra classes" became "Provided extra classes to 31 students", but the person never said who gave them. Version 3 covers this. Code also drops a line that only repeats another one. It does this after the check, and when it is not sure, it keeps both.
+
+Claude then read all 8 finished CVs of the first practice evaluation line by line. Three faults had passed every check, and now code stops them:
+
+- "Data analysis" stood under Skills, but the person never said it.
+- On a second try, the Writer sent the whole CV again in other words, so some lines stood there twice.
+- True sentences in the letter were refused because they named the employer. Now the employer of a fact counts as part of it, and the Fact-Checker sees where each fact happened.
+
+Two lines about the same work can still both stay if one holds a word from the facts that the other does not.
 
 ## Questions I may be asked
 

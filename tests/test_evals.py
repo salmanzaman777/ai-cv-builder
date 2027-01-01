@@ -169,3 +169,10 @@ async def test_the_pace_stays_under_the_free_limit(monkeypatch):
     for _ in range(10):
         await pace.wait(5_000)
     assert 180 <= clock[0] <= 190  # three calls a minute
+
+
+def test_a_failure_of_the_design_counts_and_only_outside_trouble_is_tried_again():
+    """Trying again until it works would hide how often a design fails."""
+    assert run_eval.to_do({}) and run_eval.to_do({"finished": False, "error": "ModelUnavailable: RateLimitError"})
+    assert run_eval.to_do({"finished": False, "error": "BadReply: candidate sent the wrong format twice"})
+    assert not run_eval.to_do({"finished": True}) and not run_eval.to_do({"finished": False, "error": "BadReply: writer sent the wrong format twice"})

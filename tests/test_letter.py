@@ -52,3 +52,10 @@ async def test_the_side_by_side_view_covers_every_line(run_b):
     assert any("Married" in p["text"] for r in rows if r["kind"] == "removed" for p in r["old"])
     changed = next(r for r in rows if r["section"] == "Experience" and r["kind"] == "changed")
     assert {"text": "Led", "mark": "added"} in changed["new"] and changed["why"]
+
+
+async def test_the_fact_checker_sees_where_each_fact_happened(run_b, model):
+    """Without the employer beside each fact, it could not see that a letter mixed up two jobs."""
+    await finish_b(run_b)
+    await add_letter(run_b)
+    assert "moved billing to Azure in 2023 (at: Operations manager, Example Telecom" in model.materials[-1]

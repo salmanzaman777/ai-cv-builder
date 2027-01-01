@@ -32,6 +32,8 @@ It writes the CV, gives it a score, and makes PDF and Word files in three design
 
 A full test on the real AI found another fault. A new graduate had no job, so the lines about a study project had no job to stand under, and code removed them. Now code puts such lines under Projects. The Writer's instructions are at version 4.
 
+The first practice evaluation showed the opposite: a university project was printed under the shop where the person had helped out. Now a line stands under a job only if its facts belong to that job.
+
 ## Questions I may be asked
 
 **How do I know where a line came from?**

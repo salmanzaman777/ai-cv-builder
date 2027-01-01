@@ -43,6 +43,8 @@ def keep_proven(
         nonlocal number
         fixed = {k: v.strip() for k, v in (fixed or {}).items() if v and v.strip()}
         quote = quote.strip() or max(fixed.values(), key=len, default=text)  # still checked word for word below
+        if kind == "skill" and source == "cv" and re.search(rf"(?<!\w){re.escape(plain(text))}(?!\w)", plain(source_text)):
+            quote = text  # a skill in a list is its own proof. The AI often puts a colon after the heading
         problem = _problem(text, quote, fixed, source_text, asked)
         if problem or plain(text) in already:
             if problem:

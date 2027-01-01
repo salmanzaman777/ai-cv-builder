@@ -162,6 +162,14 @@ def test_a_job_that_may_be_over_is_never_printed_as_present(said):
     assert "end" not in facts[0].fixed and "Present" not in facts[0].text
 
 
+def test_a_skill_that_stands_in_the_cv_is_never_lost_over_its_quote():
+    """Seen in the evaluation: four true skills were dropped, because the AI put a colon after the heading."""
+    found = sc.ReadFacts(others=[sc.ReadOther(kind="skill", text=s, quote="Skills: Excel, Labour law") for s in ("Excel", "Labour law", "SAP")])
+    facts, _, dropped = keep_proven(found, "Example CV\nSkills\nExcel, Labour law", "cv", "CV", [])
+    assert [f.text for f in facts] == ["Excel", "Labour law"] and len(dropped) == 1
+    assert keep_proven(found, "Example CV\nAn excellent worker", "cv", "CV", [])[0] == []  # Excel is not in "excellent"
+
+
 def test_a_yes_may_confirm_a_name_in_the_question():
     found = sc.ReadFacts(others=[sc.ReadOther(kind="skill", text="Has used AWS for 2 years", quote="Yes, for 2 years")])
     facts, *_ = keep_proven(found, "Yes, for 2 years", "answer", "Question 1", [], asked="Have you used AWS?")
