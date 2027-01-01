@@ -17,7 +17,7 @@ export function LetterTab({ view, writing, problem, template, onWrite }: {
     <section className="card narrow">
       <h2>A cover letter for this job</h2>
       <Problem text={problem} />
-      {view.letter ? <p>No sentence passed the Fact-Checker, so there is no letter. You can try once more.</p>
+      {view.letter ? <p>I could not write a letter for this job from your facts alone, so there is none. You can try once more.</p>
         : <p>I use only the facts you confirmed. Every sentence about you is checked, the same way as your CV.</p>}
       <div className="actions"><button className="button" onClick={onWrite}>{view.stage === "stopped" ? "Continue" : "Write my cover letter"}</button></div>
     </section>

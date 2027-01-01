@@ -39,6 +39,8 @@ The live app showed two more, also fixed. A must-have was asked as "Is there any
 
 The first practice evaluation showed two more, also fixed. The turn for "clear written English" was used for a question about Power BI. Now a question must use a word of its own topic, or code asks it by name. Four true skills of one CV were also lost, because the AI copied the heading with an extra colon. Now a skill that stands in the CV is its own proof.
 
+The second practice round showed one more. Old CVs often say "eight years of experience" in the profile at the top, and the AI skipped that line, although many jobs ask for it first. Version 2 of the reading instructions keeps it.
+
 ## Questions I may be asked
 
 **Why does every fact need proof?**

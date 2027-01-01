@@ -104,7 +104,7 @@ async def run_case(case: dict, design: str, model: ModelClient, candidate_model:
         "finished": True, "cv_text": text, "source": source, "lines": cv_lines(document),
         "first_draft": [v["claim"] for v in state["verdicts"] if v["attempt"] == 1],
         "verdicts": state["verdicts"], "removed": report["removed"], "facts": state["facts"],
-        "matches": state["matches"], "chat": state.get("chat", []), "activity": steps, "clashes": state["clashes"],
+        "matches": state["matches"], "needs": [n.model_dump() for n in job.needs], "chat": state.get("chat", []), "activity": steps, "clashes": state["clashes"],
         "letter": letter, "letter_steps": state["letter_steps"],
         "facts_kept": metrics.facts_kept(case["truth"]["fixed"], text) if case["path"] == "B" else (0, 0),
         "forbidden": metrics.forbidden_found(case["expect"].get("must_not_appear", []), text),

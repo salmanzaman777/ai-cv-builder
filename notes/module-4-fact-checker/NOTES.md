@@ -47,6 +47,8 @@ Claude then read all 8 finished CVs of the first practice evaluation line by lin
 - On a second try, the Writer sent the whole CV again in other words, so some lines stood there twice.
 - True sentences in the letter were refused because they named the employer. Now the employer of a fact counts as part of it, and the Fact-Checker sees where each fact happened.
 
+In the second practice round, Claude found no false line, but two repeats: a line that only said its own heading again, and one piece of work told twice. Code now drops both.
+
 Two lines about the same work can still both stay if one holds a word from the facts that the other does not.
 
 ## Questions I may be asked

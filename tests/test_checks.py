@@ -45,6 +45,7 @@ def test_a_skill_uses_only_words_the_person_used():
 def test_a_fact_brings_its_own_employer_but_two_jobs_are_never_mixed():
     """True letter sentences were refused, because the employer stands in the job and not in the duty."""
     assert told("At Example Telecom I led a team of 8.", "F7") == ""
+    assert "example" in told("At Example Telecom I led a team of 8 and used Azure.", "F7", "F9")  # nobody said where Azure was used
     sold = sc.Fact(id="F10", kind="duty", under="F2", text="I sold cards", source="cv", where="CV", quote="x", confirmed=True)
     assert "example" in told("At Example Telecom I sold cards and led a team of 8.", "F7", "F10", facts=FACTS | {"F10": sold})
 
