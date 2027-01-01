@@ -15,11 +15,11 @@ export function ScoreTab({ report }: { report: Report }) {
           <tr key={key}><td>{label}</td>{before && <td>{before.parts[key]}</td>}<td>{after.parts[key]}</td><td>{after.out_of[key]}</td></tr>
         ))}</tbody>
       </table>
-      <h3>Found in your CV</h3>
+      <h3>A scanner finds these words</h3>
       <p className="chips">{after.matched.length ? after.matched.map((k) => <span className="ok" key={k}>{k}</span>) : "None yet"}</p>
-      <h3>Not in your CV</h3>
-      <p className="chips">{after.missing.length ? after.missing.map((k) => <span key={k}>{k}</span>) : "Nothing is missing"}</p>
-      <p className="note">This is my own estimate from a fixed formula. It is not any employer's real score.</p>
+      <h3>A scanner does not find these words</h3>
+      <p className="chips">{after.missing.length ? after.missing.map((k) => <span key={k}>{k}</span>) : "None"}</p>
+      <p className="note">This is my own estimate from a fixed formula. It looks for words, as many scanners do, so a fact said in other words may not count. It is not any employer's real score.</p>
     </section>
   );
 }

@@ -64,7 +64,7 @@ button:disabled { opacity: .6; cursor: wait; }
 .count { color: var(--green); font-weight: 600; font-size: .9rem; } .why { color: var(--soft); }
 .answer { display: grid; gap: 10px; position: sticky; bottom: 0; background: linear-gradient(transparent, var(--bg) 14px); padding: 18px 0 calc(12px + env(safe-area-inset-bottom)); }
 .row { display: flex; gap: 8px; flex-wrap: wrap; } .row .button { margin-left: auto; }
-details > summary { cursor: pointer; } details.card > summary { list-style-position: outside; } details.card > summary h2 { display: inline; }
+details > summary { cursor: pointer; } details.card > summary { list-style-position: inside; } details.card > summary h2 { display: inline; }
 .gaps { list-style: none; padding: 0; display: grid; gap: 12px; margin-top: 14px; }
 .gaps li { display: flex; gap: 12px; } .gaps small { display: block; }
 .dot { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-weight: 600; background: #ece8dd; color: var(--soft); }

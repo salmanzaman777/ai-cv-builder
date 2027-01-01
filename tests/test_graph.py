@@ -1,5 +1,7 @@
 """Both paths, both limits, pausing, and the planted lie."""
 
+from itertools import permutations
+
 from app import schemas as sc
 from app.graph import _without_repeats
 from tests.conftest import JOB
@@ -46,6 +48,16 @@ async def test_one_follow_up_then_it_moves_on(run_a, model):
     second = await run_a.answer("some reports")
     third = await run_a.answer("reports")
     assert first["turn"]["topic"] == second["turn"]["topic"] == "T1" and third["turn"]["topic"] == "T2"
+
+
+async def test_the_reason_for_a_question_speaks_to_the_person(run_a, model):
+    """Seen on the live app: "Why I ask: The candidate has provided several useful details"."""
+    for why, shown in (("The candidate gave useful details.", False), ("Results make a CV stronger.", True)):
+        model.interviewer_answer = lambda _, why=why: sc.AnswerReading(
+            answer_is="clear", question=f"What came next {len(model.calls)}?", why=why)
+        await run_a.start()
+        turn = (await run_a.answer("I ran a shop"))["turn"]
+        assert turn["why"] and (turn["why"] == why) is shown
 
 
 async def test_off_topic_brings_the_same_question_back(run_a, model):
@@ -96,10 +108,10 @@ async def test_a_repeated_line_is_written_once(run_b, model):
 async def test_nearly_the_same_line_is_written_once(run_b, model):
     honest = model.writer(None).lines
     twin = honest[1].model_copy(update={"text": "Led the team of 8 that moved billing to Azure during 2023."})
-    other = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure."})  # no year: another line
-    model.writer = lambda _: sc.Draft(lines=[*honest, twin, other])
+    part = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure."})
+    model.writer = lambda _: sc.Draft(lines=[*honest, twin, part])
     texts = [c["text"] for c in (await finish_b(run_b))["draft"]]
-    assert twin.text not in texts and other.text in texts
+    assert twin.text not in texts and part.text not in texts and honest[1].text in texts
 
 
 def test_long_lines_that_differ_only_in_a_name_both_stay():
@@ -107,6 +119,77 @@ def test_long_lines_that_differ_only_in_a_name_both_stay():
     for one, two in (("for the Karachi warehouse", "for the Lahore warehouse"), ("in Excel", "in SAP")):
         lines = [{"section": "experience", "under": "F1", "text": text.format(end)} for end in (one, two)]
         assert _without_repeats(lines, []) == lines
+
+
+def test_the_fuller_of_two_lines_stays_and_two_like_summaries_become_one():
+    """Both were printed twice on the real AI."""
+    line = lambda text, section="projects": {"section": section, "under": "", "text": text}  # noqa: E731
+    short, full = line("Completed a 20-hour online Python course."), line("Completed a 20-hour online Python course in 2026.")
+    assert _without_repeats([short, full], []) == _without_repeats([full, short], []) == [full]
+    one = line("Marketing Lead with experience in campaign management, team leadership, and social media growth.", "summary")
+    two = line("Marketing Lead with experience in team leadership, social media campaigns, and budget management.", "summary")
+    assert _without_repeats([one, two], []) == [one]
+
+
+def test_the_repeats_seen_on_the_live_app_are_gone():
+    def lines(section, facts, *texts):
+        return [{"section": section, "under": "F1", "fact_ids": facts, "text": t} for t in texts]
+    report = lines("experience", ["F9"], "Make a weekly complaints report in Excel.",
+                   "Create weekly complaints reports using Excel.")
+    summary = lines("summary", ["F1", "F2"], "Customer Service Agent with experience in logistics support, "
+                    "ticketing systems, and help article creation.", "Customer Service Agent with experience in "
+                    "handling customer inquiries, logistics issues, and help article creation.")
+    different = lines("experience", ["F2"], "Answer about 40 customer emails a day.", "Help people with missing orders.")
+    assert len(_without_repeats(report, [])) == len(_without_repeats(summary, [])) == 1
+    assert _without_repeats(different, []) == different
+
+
+def one_fact(*texts, section="experience"):
+    """Lines under one job that all come from the same fact."""
+    return [{"section": section, "under": "F1", "fact_ids": ["F2"], "text": text} for text in texts]
+
+
+def test_true_lines_that_only_look_alike_all_stay():
+    """Half the words were enough to call two lines the same, so "Answer customer calls." was lost."""
+    for pair in (one_fact("Answer customer emails.", "Answer customer calls."),
+                 one_fact("Prepare monthly sales reports for the branch manager.",
+                          "Prepare monthly stock reports for the branch manager."),
+                 one_fact("Hired 5 shop staff.", "Trained 5 shop staff."),
+                 one_fact("Moved stock to the Lahore shop.", "Moved stock from the Lahore shop."),
+                 one_fact("Hired staff.", "Hired managers and trained staff."),
+                 one_fact("Managed staff.", "Managed staff schedules."),
+                 one_fact("Experienced in customer support.", "Experienced in technical support.", section="summary")):
+        assert _without_repeats(pair, []) == pair
+    same = one_fact("Answer customer calls.", "Answer customer calls.")
+    two_jobs = [same[0], same[1] | {"under": "F7"}]
+    assert _without_repeats(two_jobs, []) == two_jobs and len(_without_repeats(same, [])) == 1
+
+
+def test_a_fuller_line_replaces_every_line_it_covers():
+    """Only the first short line was replaced, so the stock dashboard was there twice."""
+    sales, stock, both = one_fact("Built a sales dashboard.", "Built a stock dashboard.",
+                                  "Built a sales dashboard and a stock dashboard.")
+    for lines in permutations([sales, stock, both]):
+        assert _without_repeats(list(lines), []) == [both]
+
+
+async def test_a_refused_line_never_pushes_out_a_true_one(run_b, model):
+    """The fuller line holds a lie. When it is removed, the short true line must still be there."""
+    honest = model.writer(None).lines
+    lie = honest[1].model_copy(update={"text": "Led a team of 8 that moved billing to Azure in 2023 and saved 40%."})
+    drafts = iter([[*honest, lie], [lie], [lie]])
+    model.writer = lambda _: sc.Draft(lines=next(drafts))
+    state = await finish_b(run_b)
+    assert state["report"]["removed"] == [lie.text]
+    assert [c["text"] for c in state["draft"]] == [line.text for line in honest]
+
+
+async def test_a_must_have_is_asked_about_before_it_can_close(run_a, model):
+    """The real model once closed "clear written English" without asking."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(answer_is="clear", closed_topics=["T2", "T3", "T4", "T5"])
+    await run_a.start()
+    state = await run_a.answer("I have never had a job")
+    assert state["turn"]["topic"] == "T4"  # the first must-have. T2 and T3 may close
 
 
 async def test_work_without_a_job_is_kept_under_projects(run_a, model):
