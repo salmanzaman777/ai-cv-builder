@@ -360,12 +360,13 @@ def _apply_review(state: dict, review: ReviewIn) -> dict:
         if change is None:
             facts.append(saved)
             continue
-        fixed = {k: hide_contact(v.strip(), name) for k, v in change.fixed.items() if k in FIXED_FIELDS and v.strip()}
+        # `fixed` is only printed, so an employer stays as typed. The AI reads `text`, where the name is hidden.
+        fixed = {k: hide_contact(v.strip()) for k, v in change.fixed.items() if k in FIXED_FIELDS and v.strip()}
         text = hide_contact(change.text.strip(), name) if change.text is not None else saved.text
         edited = bool(text and text != saved.text) or bool(change.fixed and fixed != saved.fixed)
         if edited:
             if change.fixed and saved.kind in ("job", "education", "certificate"):
-                text = _fixed_text(saved.kind, fixed)
+                text = hide_contact(_fixed_text(saved.kind, fixed), name)
             saved = saved.model_copy(update={
                 "text": text, "fixed": fixed if change.fixed else saved.fixed, "source": "edit",
                 "where": "Your review", "quote": text})
