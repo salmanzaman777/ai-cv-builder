@@ -349,6 +349,7 @@ class Steps:
                        verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
             wrong = sum(not v.supported for v in verdicts if v.by == "fact_checker")
             steps.append(_step("Fact-Checker", f"Refused {wrong} of {_many(len(to_judge), 'line')}", reply))
+        good = [line for line in good if not _only_heading(line, facts)]
         if attempt > 1:  # the Writer often sends accepted lines again, in slightly other words
             good = [line for line in good if line["section"] == "skills"
                     or not _told(line, s["draft"], fact_words([facts[i] for i in line["fact_ids"]]))]
@@ -476,13 +477,19 @@ def _own_line(fact: Fact) -> Claim | None:
 def _told(own: dict, draft: list[dict], facts: str = "") -> bool:
     """True when accepted lines about the same facts hold its numbers, its names and 4 of 5 of its words.
 
-    With the words of its facts given, a missing word may not come from them: one new word can be a new fact.
+    With the words of its facts given, 2 of 3 are enough, but a missing word may not come from the facts: it can be news.
     """
     said = " ".join(line["text"] for line in draft
                     if line["section"] == own["section"] and set(own["fact_ids"]) & set(line["fact_ids"]))
     words, told, given = ({re.sub(r"(?:ed|ing)$", "", w) for w in _words(plain(text))} for text in (own["text"], said, facts))
     return (numbers_in(own["text"]) <= numbers_in(said) and names_in(own["text"]) <= names_in(said)
-            and len(words & told) >= 0.8 * len(words) and not (words - told - SMALL_WORDS) & given)
+            and len(words & told) >= (2 / 3 if facts else 0.8) * len(words) and not (words - told - SMALL_WORDS) & given)
+
+
+def _only_heading(line: dict, facts: dict[str, Fact]) -> bool:
+    """True for `Taught mathematics.` under the heading `Taught mathematics, Example Grammar School`."""
+    heading = facts[line["under"]].text if line["section"] == "experience" and line["under"] in facts else ""
+    return set(_words(plain(line["text"]))) - SMALL_WORDS <= set(_words(plain(heading)))
 
 
 def _names(need: str, question: str) -> bool:

@@ -9,10 +9,10 @@ from tests.conftest import JOB
 
 async def test_input_decides_the_path(run_a, run_b):
     await run_a.start()
-    assert "interviewer_read_cv.v1" not in run_a.model.calls
+    assert "interviewer_read_cv.v2" not in run_a.model.calls
     run_a.model.calls.clear()
     await run_b.start()
-    assert "interviewer_read_cv.v1" in run_a.model.calls
+    assert "interviewer_read_cv.v2" in run_a.model.calls
 
 
 async def test_text_that_is_not_a_job_stops_at_once(run_a, model):
@@ -378,8 +378,23 @@ def test_a_new_word_from_the_facts_is_never_taken_for_a_repeat():
     first = {"section": "experience", "under": "F1", "text": "Trained 5 clerks in packing.", "fact_ids": ["F3"]}
     assert not _told(first | {"text": "Trained 5 clerks in billing."}, [first], said)
     assert _told(first | {"text": "Trained five clerks for packing."}, [first], said)
+    fact = "kept a tracker of test marks for 240 students, and it flagged students whose marks fell"
+    kept = first | {"text": "Maintained a tracker for 240 students to flag students whose marks fell on a test."}
+    assert _told(first | {"text": "Maintained a tracker to monitor test marks for 240 students and flag performance changes."}, [kept], fact)
+    assert not _told(first | {"text": "Handled payroll."}, [first | {"text": "Kept books."}], "I kept books and paid staff")
     yearly = first | {"text": "Closed 35 cases annually, training clerks."}
     assert _told(first | {"text": "Closed 35 cases a year, training clerks."}, [yearly], "closed 35 cases a year, training clerks")
+
+
+async def test_a_line_that_only_repeats_its_heading_is_left_out(run_b, model):
+    """Seen in the evaluation: "Taught mathematics." stood under the heading "Taught mathematics, Example Grammar School"."""
+    honest = model.writer
+    model.writer = lambda m: sc.Draft(lines=[
+        *honest(m).lines, sc.Claim(section="experience", under="F1", text="Operations manager at Example Telecom.", fact_ids=["F1"]),
+        sc.Claim(section="skills", under="F1", text="Operations", fact_ids=["F1"])])
+    texts = [c["text"] for c in (await finish_b(run_b))["draft"]]
+    assert "Operations manager at Example Telecom." not in texts and "Operations" in texts  # a skill is no heading
+    assert len(texts) == len(honest(None).lines) + 1
 
 
 def test_a_project_without_a_job_is_kept_under_projects():

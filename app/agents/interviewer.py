@@ -43,7 +43,7 @@ def topic_line(topic: Topic | None) -> str:
 async def read_cv(model: ModelClient, cv_text: str) -> Reply[ReadFacts]:
     """List the facts in a CV, each with the words that prove it."""
     return await model.ask(
-        NAME, "interviewer_read_cv.v1", as_material("CV_TEXT", cv_text), ReadFacts,
+        NAME, "interviewer_read_cv.v2", as_material("CV_TEXT", cv_text), ReadFacts,
         temperature=0.0, max_tokens=8000,
     )
 
