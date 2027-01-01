@@ -1,7 +1,14 @@
 """Turns what the Interviewer read into numbered facts, and drops what it cannot prove."""
 
+import re
+
 from app.guardrails import is_quoted_from, names_in, numbers_in, plain
-from app.schemas import Fact, ReadFacts
+from app.schemas import Fact, ReadFacts, ReadJob
+
+# Words that may mean the job is over, so the app adds no `Present`: these in the same sentence, or `LEFT` anywhere.
+PAST = re.compile(r"\b(?:was|were|had|did|before|former\w*|previous\w*|ex)\b|(?<!have )(?<!'ve )\bworked\b")
+LEFT = re.compile(r"\b(?:left|leaving|resigned|quit|retired|fired|laid off|ended|finished|stopped|closed|moved"
+                  r"|until|till|no longer|not|never)\b|n't\b")
 
 
 def in_words(fact: Fact) -> str:
@@ -58,6 +65,9 @@ def keep_proven(
         dates = " to ".join(v for v in (job.start, job.end) if v)
         job_id = add("job", f"{line} ({dates})" if dates else line, job.quote,
                      fixed=fixed, contradicts=job.contradicts)
+        if job_id and _still_there(job, source_text):
+            facts[-1].fixed["end"] = "Present"
+            facts[-1].text = f"{line} ({job.start.strip()} to Present)"
         for duty in job.duties:
             add("duty", duty.text, duty.quote, under=job_id, serves=duty.needs,
                 contradicts=duty.contradicts)
@@ -70,6 +80,18 @@ def keep_proven(
         add(item.kind, item.text, item.quote, under=item.under if item.under in jobs else "",
             serves=item.needs, contradicts=item.contradicts)
     return facts, needs, dropped
+
+
+def _still_there(job: ReadJob, source: str) -> bool:
+    """True when a sentence ends with `at Example Mills since 2021` and no word says that the job is over.
+
+    In doubt the end stays empty, and the person can type it at the review.
+    """
+    if not job.start.strip() or job.end.strip() or LEFT.search(plain(source)):
+        return False
+    told = [plain(s).strip(" .!,;()") for s in re.split(r"(?<=[.!?])\s+|\n", source)]
+    return any(s.endswith(f"since {plain(job.start)}") and plain(job.employer or job.title) in s
+               and not PAST.search(s) for s in told)
 
 
 def _problem(text: str, quote: str, fixed: dict[str, str], source: str, asked: str) -> str:

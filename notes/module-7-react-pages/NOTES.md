@@ -34,6 +34,8 @@ It gives the app its screens for phone and computer: start, questions, review, r
 - A need showed "Missing" before the question about it was asked. Now it says "Not asked yet".
 - One question gave its reason as if it spoke about the person, not to them.
 
+A later test found a bigger one: after the button "Read this job", the page went blank in some browsers. One line in `App.tsx` passed a browser's reply on to React, and React stopped. Now that reply is ignored, and the page tests copy such a browser.
+
 ## Questions I may be asked
 
 **How does the page know what to show?**

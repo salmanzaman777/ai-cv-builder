@@ -35,6 +35,8 @@ My first full test found a real bug. Without a CV, the AI sent back jobs and deg
 
 The next full test passed for both people without a CV. It also showed two small faults, now fixed: the AI asked four times about SQL, and it never asked a new graduate about unpaid work. Later it skipped a must-have, so now code makes sure that each one is asked about, up to five.
 
+The live app showed two more, also fixed. A must-have was asked as "Is there anything else?", and now it is asked by name. A job "since March 2021" was printed as if it had ended, and now it ends with "Present". Code adds that word only if nothing in the text says that the job may be over. In doubt the end stays empty, and the person can type it at the review.
+
 ## Questions I may be asked
 
 **Why does every fact need proof?**

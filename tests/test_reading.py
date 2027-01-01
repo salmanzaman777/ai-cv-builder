@@ -131,9 +131,35 @@ def test_a_fact_is_not_lost_over_a_label_or_a_missing_quote():
         "others": [{"kind": "tool", "text": "SQL"}]})
     facts, _, dropped = keep_proven(found, said, "answer", "Question 1", [])
     assert [(f.kind, f.text) for f in facts] == [
-        ("job", "Mathematics teacher, Example School (2019)"), ("education", "MSc Mathematics, Example University, 2015"),
+        ("job", "Mathematics teacher, Example School (2019 to Present)"), ("education", "MSc Mathematics, Example University, 2015"),
         ("certificate", "SQL course"), ("other", "SQL")]
     assert len(dropped) == 2  # the two things that were never said
+
+
+@pytest.mark.parametrize("said, end", [
+    ("I am a store keeper at Example Mills since March 2021. I count the stock.", "Present"),
+    ("Store keeper, Example Mills, since March 2021", "Present"),
+    ("I was a store keeper at Example Mills since March 2021.", ""), ("Store keeper at Example Mills, March 2021.", ""),
+    ("I am a store keeper at Example Mills since March 2021 and left last week.", ""),
+    ("I was a store keeper at Example Mills, March 2021. I am married since March 2021.", "")])
+def test_a_job_since_a_date_prints_present_only_when_the_person_is_still_there(said, end):
+    """Seen on the live app: a current job was printed as `Mar 2021`, as if it had ended."""
+    found = sc.ReadFacts(jobs=[sc.ReadJob(title="store keeper", employer="Example Mills", start="March 2021", quote="Example Mills")])
+    facts, *_ = keep_proven(found, said, "answer", "Question 1", [])
+    assert facts[0].fixed.get("end", "") == end and ("to Present" in facts[0].text) is bool(end)
+
+
+@pytest.mark.parametrize("said", [
+    "I worked as store keeper at Example Mills since March 2021.", "Former store keeper at Example Mills since March 2021.",
+    "Store keeper at Example Mills since March 2021. I resigned in June.", "Store keeper at Example Mills since March 2021. The shop closed.",
+    "Store keeper at Example Mills since March 2021 to 2023.", "Store keeper at Example Mills since March 2021 for two years.",
+    "Store keeper at Example Mills since March 2021, now I am at Beta Foods.",
+    "I drive for Beta Foods since 2023, before that store keeper at Example Mills since March 2021."])
+def test_a_job_that_may_be_over_is_never_printed_as_present(said):
+    """A false `Present` is a false line. In doubt the end stays empty, and the person can type it at the review."""
+    found = sc.ReadFacts(jobs=[sc.ReadJob(title="store keeper", employer="Example Mills", start="March 2021", quote="Example Mills")])
+    facts, *_ = keep_proven(found, said, "answer", "Question 1", [])
+    assert "end" not in facts[0].fixed and "Present" not in facts[0].text
 
 
 def test_a_yes_may_confirm_a_name_in_the_question():

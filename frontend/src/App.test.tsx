@@ -46,7 +46,7 @@ beforeEach(() => {
     "POST /auth/guest": [200, { guest: true }],
     "GET /templates": [200, [{ id: "simple", title: "Simple", about: "Calm." }, { id: "modern", title: "Modern", about: "Green." }]],
     "GET /sessions/s1/activity": [200, activity] };
-  window.scrollTo = vi.fn() as never;
+  window.scrollTo = vi.fn(async () => {}) as never; // new browsers answer with a promise
   vi.stubGlobal("fetch", async (path: string, options: RequestInit) => {
     const key = `${options.method} ${path}`;
     calls.push({ key, body: typeof options.body === "string" ? JSON.parse(options.body) : options.body });

@@ -17,7 +17,7 @@ export function App() {
     setVisitor(me === null ? "nobody" : me.guest ? "guest" : "member");
   }, []);
   useEffect(() => void look(), [look]);
-  useEffect(() => window.scrollTo(0, 0), [route]);
+  useEffect(() => { window.scrollTo(0, 0); }, [route]);
 
   const logOut = async () => {
     await api.logOut().catch(() => {});
