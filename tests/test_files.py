@@ -11,9 +11,9 @@ from app.rendering.document import CvDocument, Entry, Letter, Section, build_doc
 from app.rendering.pdf import count_pages, make_letter_pdf, make_pdf
 from app.rendering.templates import LOOKS
 from app.rendering.word import make_docx, make_letter_docx
-from app.scoring.ats import score
+from app.scoring.ats import score, shows
 from app.scoring.side_by_side import mark_words
-from tests.samples import FACTS, line
+from tests.samples import FACTS, line, need
 
 
 @pytest.mark.parametrize("given, shown", [
@@ -38,6 +38,17 @@ def test_both_files_open_and_hold_the_same_lines():
     for heading in ("Summary", "Experience", "Education", "Skills", "Łukasz Żółć", "Şişli", "Łódź"):
         assert heading in pdf_text and heading in word_text
     assert not word.tables
+
+
+@pytest.mark.parametrize("name, line, shown", [
+    ("recruitment", "Recruitment, Labour law", True), ("owning a marketing budget", "Own a yearly marketing budget of PKR 18 million.", True),
+    ("experience in manufacturing", "HR professional with eight years in manufacturing and retail.", True),
+    ("leading a team", "Part of a team\nLead the yearly review", False),  # two lines are two things
+    ("five years in marketing", "Two years in marketing", False), ("experience in education", "Education", False),
+    ("good experience", "Good experience", False)])
+def test_a_need_is_found_by_its_own_words_too(name, line, shown):
+    """Seen in the evaluation: "recruitment" was called missing, although it stood in the CV twice."""
+    assert shows(need(name, True, "zzz"), line) == shown
 
 
 def test_score_matches_the_example_in_my_plan():

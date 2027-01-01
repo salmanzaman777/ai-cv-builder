@@ -431,8 +431,20 @@ async def test_a_line_without_a_verdict_does_not_pass(run_b, model):
 
 async def test_the_fact_checker_judges_every_line_that_code_lets_pass(run_b):
     state = await finish_b(run_b)
-    passed = [v for v in state["verdicts"] if v["supported"]]
-    assert len(passed) == len(state["draft"]) and all(v["by"] == "fact_checker" for v in passed)
+    passed, own = [v for v in state["verdicts"] if v["supported"]], {f["text"] for f in state["facts"]}
+    assert len(passed) == len(state["draft"])
+    assert all(v["by"] == ("code" if v["claim"].rstrip(".") in own else "fact_checker") for v in passed)
+
+
+async def test_the_persons_own_words_need_no_judge(run_b, model):
+    """Seen in the evaluation: the Fact-Checker refused a line that stood word for word in the old CV."""
+    model.fact_checker = lambda _: sc.Verdicts(verdicts=[])  # it refuses everything
+    honest = model.writer(None).lines
+    bigger = sc.Claim(section="experience", under="F1", text="Managed the billing of all bills every month.", fact_ids=["F2"])
+    model.writer = lambda _: sc.Draft(lines=[*honest, bigger])
+    state = await finish_b(run_b)
+    at_once = [v["claim"] for v in state["verdicts"] if v["attempt"] == 1 and v["supported"]]
+    assert at_once == ["Bills are printed on time every month", "Azure"] and bigger.text not in str(state["draft"])
 
 
 async def test_unconfirmed_facts_never_reach_the_writer(run_b, model):
