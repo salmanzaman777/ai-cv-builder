@@ -12,7 +12,9 @@ from langgraph.types import interrupt
 from app import config, interview
 from app.agents import fact_checker, interviewer, job_analyst, letter_writer, writer
 from app.facts import keep_proven
-from app.guardrails import check_about_job, check_claim, is_quoted_from, leaks_secret, names_in, numbers_in, plain
+from app.guardrails import (
+    NUMBER_WORDS, SMALL_WORDS, check_about_job, check_claim, fact_words, is_quoted_from, leaks_secret, names_in, numbers_in,
+    plain)
 from app.llm import ModelClient, Reply
 from app.parsing.privacy import hide_contact
 from app.rendering.document import build_document, drop_last_line
@@ -125,7 +127,7 @@ def remove_lines(s: State) -> dict:
     for line in failed:
         for fact in [facts[i] for i in line["fact_ids"] if i in facts]:
             own = _own_line(fact)
-            if own and not check_claim(own, facts, job) and not _told(own, [*s["draft"], *saved]):
+            if own and not check_claim(own, facts, job) and not _told(own.model_dump(), [*s["draft"], *saved]):
                 saved.append({**own.model_dump(), "place": line["place"]})
     draft = sorted(_without_repeats(saved, s["draft"]), key=lambda line: line["place"])
     saved = [line for line in saved if line in draft]
@@ -274,9 +276,9 @@ class Steps:
             same = following and expected and following.id == expected.id
             # After the last ask, the model may still chase the old topic. Then the planned question is used.
             still_chasing = not stay and (read.follow_up or read.answer_is == "vague")
-            # A need is asked about by name, not with "Is there anything else?"
-            too_open = following and following.need and "anything else" in read.question.lower()
-            if same and not still_chasing and not too_open and interviewer.usable(read.question, earlier):
+            # A need is asked about by name, not with "Is there anything else?" or a question about another need.
+            named = stay or not (following and following.need) or _names(following.about, read.question)
+            if same and not still_chasing and named and interviewer.usable(read.question, earlier):
                 next_turn["question"] = read.question
                 if read.why and not leaks_secret(read.why) and not ABOUT_THEM.search(read.why):
                     next_turn["why"] = read.why
@@ -347,6 +349,9 @@ class Steps:
                        verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
             wrong = sum(not v.supported for v in verdicts if v.by == "fact_checker")
             steps.append(_step("Fact-Checker", f"Refused {wrong} of {_many(len(to_judge), 'line')}", reply))
+        if attempt > 1:  # the Writer often sends accepted lines again, in slightly other words
+            good = [line for line in good if line["section"] == "skills"
+                    or not _told(line, s["draft"], fact_words([facts[i] for i in line["fact_ids"]]))]
         # Only now, so that a refused line can never push out a true one.
         draft = sorted(_without_repeats(good, s["draft"]), key=lambda line: line["place"])
         failed = [f for f in failed if not any(_adds_nothing(f["claim"], line) for line in draft)]
@@ -468,21 +473,31 @@ def _own_line(fact: Fact) -> Claim | None:
     return Claim(section=section, under=under, text=text, fact_ids=[fact.id]) if usable and 2 <= len(text) <= 400 else None
 
 
-def _told(own: Claim, draft: list[dict]) -> bool:
-    """True when accepted lines about this fact hold its numbers, its names and 4 of 5 of its words."""
-    said = " ".join(line["text"] for line in draft if line["section"] == own.section and own.fact_ids[0] in line["fact_ids"])
-    words = set(_words(plain(own.text)))
-    return (numbers_in(own.text) <= numbers_in(said) and names_in(own.text) <= names_in(said)
-            and len(words & set(_words(plain(said)))) >= 0.8 * len(words))
+def _told(own: dict, draft: list[dict], facts: str = "") -> bool:
+    """True when accepted lines about the same facts hold its numbers, its names and 4 of 5 of its words.
+
+    With the words of its facts given, a missing word may not come from them: one new word can be a new fact.
+    """
+    said = " ".join(line["text"] for line in draft
+                    if line["section"] == own["section"] and set(own["fact_ids"]) & set(line["fact_ids"]))
+    words, told, given = ({re.sub(r"(?:ed|ing)$", "", w) for w in _words(plain(text))} for text in (own["text"], said, facts))
+    return (numbers_in(own["text"]) <= numbers_in(said) and names_in(own["text"]) <= names_in(said)
+            and len(words & told) >= 0.8 * len(words) and not (words - told - SMALL_WORDS) & given)
+
+
+def _names(need: str, question: str) -> bool:
+    """Does the question use at least one word of the need?"""
+    general = {*SMALL_WORDS, "experience", "year", "good", "strong", "similar", "knowledge", "skill"}
+    return bool(set(_words(plain(need))) - general & set(_words(plain(question))))
 
 
 def _right_place(line: Claim, facts: list[Fact]) -> Claim:
-    """A work line needs a real job above it. Work without a job, such as a study project, goes under Projects."""
+    """A work line stands under the job of its facts. Work without a job, such as a study project, goes under Projects."""
     by_id = {f.id: f for f in facts}
     jobs = {f.id for f in facts if f.kind == "job"}
-    if line.section != "experience" or line.under in jobs:
-        return line
     named = [by_id[i] for i in line.fact_ids if i in by_id]
+    if line.section != "experience" or (line.under in jobs and any(line.under in (f.id, f.under) for f in named)):
+        return line
     homes = {f.id if f.kind == "job" else f.under for f in named} & jobs
     if len(homes) == 1:
         return line.model_copy(update={"under": homes.pop()})
@@ -498,7 +513,8 @@ def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:
     return kept
 
 
-SAME_WORD = {"during": "in", "using": "in", "create": "make", "created": "made"}
+SAME_WORD = NUMBER_WORDS | {"during": "in", "using": "in", "create": "make", "created": "made",
+                            "led": "lead", "annually": "year", "yearly": "year"}
 JOINS = {"and", "by", "for", "from", "in", "of", "that", "to", "with"}  # a line can end before these and stay true
 
 

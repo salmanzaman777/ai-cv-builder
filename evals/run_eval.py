@@ -118,6 +118,12 @@ async def run_case(case: dict, design: str, model: ModelClient, candidate_model:
         "expected": check_expected(case, report, candidate.measures(), state["clashes"])}
 
 
+def to_do(result: dict) -> bool:
+    """No result yet, or stopped by outside trouble, such as no free units. A design that failed by itself stays failed."""
+    error = result.get("error", "")
+    return not result.get("finished") and (not error.startswith("BadReply") or "candidate" in error)
+
+
 def check_expected(case: dict, report: dict, interview: dict, clashes: list) -> dict[str, bool]:
     """What this case was written to prove."""
     expect, checks = case["expect"], {}
@@ -164,7 +170,7 @@ async def run_all(designs: list[str], runs: int, only: str, provider: str) -> No
         file = folder / f"{case['id']}.json"
         async with gate:
             result = json.loads(file.read_text(encoding="utf-8")) if file.exists() else {}
-            if not result.get("finished"):
+            if to_do(result):
                 model = PacedModel(settings, pace) if design == "four" else SingleAgent(settings, pace)
                 result = await run_case(case, design, model, helper, folder)
                 _save(file, result)  # saved before judging, so a judge failure costs nothing

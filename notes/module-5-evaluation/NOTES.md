@@ -27,12 +27,14 @@ It measures how honest and how good the CVs are, with numbers. It also shows if 
 - **The single agent gets the same instructions and limits:** that keeps the comparison fair.
 - **Only 5 of the 15 cases are for practice:** the other 10 show how the app does on people it has not seen.
 - **The agents run on Cloudflare here too:** my first try used Google's free Gemma, and all 5 cases stopped on Google's server errors. Cloudflare is also what the live app uses.
-- **A stopped run can carry on:** finished cases are kept between runs, so I stay inside the free daily allowance.
+- **A stopped run can carry on:** finished cases are kept between runs, so I stay inside the free daily allowance. A case that failed because of the design itself stays failed. Trying until it works would hide the failure.
 - **Only two of the judge's rules see the job ad:** otherwise a nurse who applies for an accounting job loses marks even for grammar.
 
 ## Tests
 
 116 tests pass, 16 of them new. The real results go into EVAL.md after the first full run.
+
+The first practice run (v4) did its job: it showed real faults while the 10 unseen cases were still untouched. Four agents finished 5 of 5 cases, and the single agent 3 of 5. The judge missed the worst fault, a project under the wrong job. Claude found it by reading every line, and fixed the faults with a test for each. The next round is v5.
 
 ## Questions I may be asked
 

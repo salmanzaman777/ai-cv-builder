@@ -3,7 +3,7 @@
 from itertools import permutations
 
 from app import schemas as sc
-from app.graph import _as_cv_line, _without_repeats, remove_lines
+from app.graph import _as_cv_line, _right_place, _told, _without_repeats, remove_lines
 from tests.conftest import JOB
 
 
@@ -73,6 +73,16 @@ async def test_a_must_have_is_asked_about_by_name(run_a, model):
     about_needs = [t["question"] for t in asked if t["topic"] in needs]
     assert about_needs and all(q.startswith("The job asks for this") for q in about_needs)
     assert len([t for t in asked if t["why"] == "Employers look for this first."]) == 1
+
+
+async def test_a_question_about_another_need_is_not_used(run_a, model):
+    """Seen in the evaluation: the turn for `clear written English` was spent on a question about Power BI."""
+    model.interviewer_answer = lambda _: sc.AnswerReading(answer_is="clear", question=f"Have you used Tableau, number {len(model.calls)}?")
+    state = await run_a.start()
+    while await run_a.waiting_at() == ("ask",):
+        about = next(t for t in state["topics"] if t["id"] == state["turn"]["topic"])
+        assert not about["need"] or about["about"] in state["turn"]["question"]
+        state = await run_a.answer("I ran a shop")
 
 
 async def test_off_topic_brings_the_same_question_back(run_a, model):
@@ -336,6 +346,40 @@ def test_a_kept_fact_is_never_printed_in_a_wrong_place():
                  ("duty", "I and a friend ran a shop", "F1"), ("duty", "[name] led 8 people", "F1"), ("duty", "x" * 500, "F1")):
         assert after_refusal([fact]) == []
     assert after_refusal([("duty", "We won the 2023 sales award", "F1")]) == [("experience", "F1", "We won the 2023 sales award.")]
+
+
+def test_a_study_project_is_never_printed_under_a_job():
+    """Seen in the evaluation: a university project stood under the shop where the person helped out."""
+    facts = [sc.Fact(id="F1", kind="job", text="Example General Store", source="answer", where="", quote="x"),
+             sc.Fact(id="F6", kind="duty", text="My project looked at 3 years of ticket sales", source="answer", where="", quote="x")]
+    wrong = sc.Claim(section="experience", under="F1", text="Analysed three years of ticket sales.", fact_ids=["F6"])
+    moved = _right_place(wrong, facts)
+    assert (moved.section, moved.under) == ("projects", "")
+    assert len(_without_repeats([moved.model_dump()], [moved.model_dump() | {"text": "Analysed 3 years of ticket sales."}])) == 1
+
+
+async def test_a_second_try_does_not_say_accepted_lines_again(run_b, model):
+    """Seen in the evaluation: after one refused line, the Writer sent the whole CV again in other words."""
+    honest = model.writer(None).lines
+    first = [sc.Claim(section="summary", text="Telecom manager with experience in billing and team work.", fact_ids=["F1"]),
+             sc.Claim(section="experience", under="F1", text="Moved billing to Azure in 2023, leading a team of 8 people.", fact_ids=["F3"])]
+    again = [sc.Claim(section="summary", text="Telecom specialist with experience in billing and team work.", fact_ids=["F1"]),
+             sc.Claim(section="experience", under="F1", text="Moved billing to Azure in 2023 and led a team of 8 people.", fact_ids=["F3"]),
+             sc.Claim(section="experience", under="F1", text="Printed bills on time every month.", fact_ids=["F2"])]
+    lie = sc.Claim(section="experience", under="F1", text="Saved 40% on bills.", fact_ids=["F2"])
+    model.writer = lambda material: sc.Draft(lines=again if "FAILED_LINES" in material else [*first, lie, honest[-1]])
+    texts = [c["text"] for c in (await finish_b(run_b))["draft"]]
+    assert texts == [first[0].text, first[1].text, "Printed bills on time every month.", "Azure"]
+
+
+def test_a_new_word_from_the_facts_is_never_taken_for_a_repeat():
+    """Two true lines can differ in one word. The second try may bring the other half of a fact."""
+    said = "trained 5 clerks in packing and 5 clerks in billing"
+    first = {"section": "experience", "under": "F1", "text": "Trained 5 clerks in packing.", "fact_ids": ["F3"]}
+    assert not _told(first | {"text": "Trained 5 clerks in billing."}, [first], said)
+    assert _told(first | {"text": "Trained five clerks for packing."}, [first], said)
+    yearly = first | {"text": "Closed 35 cases annually, training clerks."}
+    assert _told(first | {"text": "Closed 35 cases a year, training clerks."}, [yearly], "closed 35 cases a year, training clerks")
 
 
 def test_a_project_without_a_job_is_kept_under_projects():

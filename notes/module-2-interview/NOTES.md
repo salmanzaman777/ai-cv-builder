@@ -37,6 +37,8 @@ The next full test passed for both people without a CV. It also showed two small
 
 The live app showed two more, also fixed. A must-have was asked as "Is there anything else?", and now it is asked by name. A job "since March 2021" was printed as if it had ended, and now it ends with "Present". Code adds that word only if nothing in the text says that the job may be over. In doubt the end stays empty, and the person can type it at the review.
 
+The first practice evaluation showed two more, also fixed. The turn for "clear written English" was used for a question about Power BI. Now a question must use a word of its own topic, or code asks it by name. Four true skills of one CV were also lost, because the AI copied the heading with an extra colon. Now a skill that stands in the CV is its own proof.
+
 ## Questions I may be asked
 
 **Why does every fact need proof?**
