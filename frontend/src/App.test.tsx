@@ -69,6 +69,7 @@ test("path A starts as a guest and opens the first question", async () => {
   await user.type(screen.getByLabelText(/^The job description/), "Cloud Manager wanted");
   await user.click(screen.getByRole("button", { name: "Read this job" }));
   expect(await screen.findByRole("heading", { name: "What is your current job?" })).toBeInTheDocument();
+  expect(screen.getByText("Not asked yet")).toBeInTheDocument();
   const form = sent("POST /sessions")[0].body as FormData;
   expect(form.get("name")).toBe("Sana Sample");
   expect(form.has("cv")).toBe(false);
@@ -105,6 +106,18 @@ test("answers carry the question number, and both short buttons work", async () 
   await waitFor(() => expect(sent("POST /sessions/s1/answers")).toHaveLength(2));
   expect(sent("POST /sessions/s1/answers").map((c) => c.body)).toEqual([
     { question: 1, answer: "I don't have this.", enough: false }, { question: 2, answer: "", enough: true }]);
+});
+
+test("a new screen opens at its top", async () => {
+  const up = vi.spyOn(window, "scrollTo");
+  server["GET /sessions/s1"] = [200, base];
+  server["POST /sessions/s1/answers"] = [200, review];
+  const user = open("/cv/s1");
+  const enough = await screen.findByRole("button", { name: "That is enough" });
+  up.mockClear();
+  await user.click(enough);
+  await screen.findByRole("button", { name: "Generate my CV" });
+  expect(up).toHaveBeenCalledWith(0, 0);
 });
 
 test("the review sends only what was changed, and nothing personal is ticked", async () => {

@@ -24,6 +24,7 @@ from app.scoring.side_by_side import side_by_side
 
 log = logging.getLogger("cv.graph")
 OFF_TOPIC = "I can only help with your CV for this job. Here is the question again."
+ABOUT_THEM = re.compile(r"\b(candidate|applicant|they|their|them)\b", re.I)  # talks about the person
 
 
 class State(TypedDict, total=False):
@@ -118,7 +119,7 @@ def remove_lines(s: State) -> dict:
     """Leave out every line that still fails when the tries are used up."""
     removed = [f["claim"]["text"] for f in s["failed"]]
     return {"failed": [], "report": {"removed": removed},
-            "activity": [_code_step("Line remover", f"Removed {len(removed)} line(s) that kept failing")]}
+            "activity": [_code_step("Line remover", f"Removed {_many(len(removed), 'line')} that kept failing")]}
 
 
 def ats_score(s: State) -> dict:
@@ -168,7 +169,7 @@ def finish_letter(s: State) -> dict:
     def as_in_the_ad(text: str) -> str:
         return text if is_quoted_from(text, s["given"]["job_text"]) else ""
 
-    said = f"{len(body)} paragraph(s), removed {len(removed)} sentence(s)"
+    said = f"{_many(len(body), 'paragraph')}, removed {_many(len(removed), 'sentence')}"
     return {"letter": {"wanted": False, "body": body, "removed": removed, "verdicts": letter["verdicts"],
                        "role": as_in_the_ad(job["role"]), "company": as_in_the_ad(job.get("company", ""))},
             "activity": [_code_step("Cover letter", said)]}
@@ -220,7 +221,7 @@ class Steps:
         """Agent 2 turns the answer into facts and writes the next question."""
         turn = s["turn"]
         if turn.get("stop"):
-            return {"turn": {}, "activity": [_code_step("Interview", "The candidate pressed That is enough")]}
+            return {"turn": {}, "activity": [_code_step("Interview", "Ended early with the button That is enough")]}
         facts, matches = _facts(s), [Match(**m) for m in s["matches"]]
         topics = [Topic(**t) for t in s["topics"]]
         topic = next(t for t in topics if t.id == turn["topic"])
@@ -258,9 +259,10 @@ class Steps:
             # After the last ask, the model may still chase the old topic. Then the planned question is used.
             still_chasing = not stay and (read.follow_up or read.answer_is == "vague")
             if same and not still_chasing and interviewer.usable(read.question, earlier):
-                next_turn |= {"question": read.question,
-                              "why": "" if leaks_secret(read.why) else read.why}
-        said = f"Question {number}: saved {len(new)} fact(s)"
+                next_turn["question"] = read.question
+                if read.why and not leaks_secret(read.why) and not ABOUT_THEM.search(read.why):
+                    next_turn["why"] = read.why
+        said = f"Question {number}: saved {_many(len(new), 'fact')}"
         if read.answer_is != "clear":
             said += {"vague": ", the answer was short", "dont_have": ", accepted that it is missing",
                      "off_topic": ", the reply was not about the CV"}[read.answer_is]
@@ -295,11 +297,8 @@ class Steps:
         places = [f["claim"]["place"] for f in s["failed"]]
         for number, line in enumerate(lines):
             line["place"] = places[min(number, len(places) - 1)] if places else number
-        fresh = _without_repeats(lines, s["draft"])
-        said = f"Try {attempt}: wrote {len(lines)} lines"
-        if len(fresh) < len(lines):
-            said += f", dropped {len(lines) - len(fresh)} that repeated another"
-        return {"pending": fresh, "tries": attempt, "activity": [_step("Writer", said, reply)]}
+        return {"pending": lines, "tries": attempt,
+                "activity": [_step("Writer", f"Try {attempt}: wrote {len(lines)} lines", reply)]}
 
     async def check(self, s: State) -> dict:
         """Code compares each line first. Agent 4 judges what is left."""
@@ -330,7 +329,12 @@ class Steps:
                        verdict.reason if verdict else "The checker gave no verdict", "fact_checker")
             wrong = sum(not v.supported for v in verdicts if v.by == "fact_checker")
             steps.append(_step("Fact-Checker", f"Refused {wrong} of {len(to_judge)} lines", reply))
-        draft = sorted([*s["draft"], *good], key=lambda line: line["place"])
+        # Only now, so that a refused line can never push out a true one.
+        draft = sorted(_without_repeats(good, s["draft"]), key=lambda line: line["place"])
+        failed = [f for f in failed if not any(_adds_nothing(f["claim"], line) for line in draft)]
+        dropped = len(s["draft"]) + len(s["pending"]) - len(draft) - len(failed)
+        if dropped:
+            steps.append(_code_step("Repeat check", f"Compared the lines, dropped {dropped} that repeated another"))
         return {"draft": draft, "pending": [], "failed": failed,
                 "verdicts": [v.model_dump() for v in verdicts], "activity": steps}
 
@@ -433,38 +437,47 @@ def _right_place(line: Claim, facts: list[Fact]) -> Claim:
 
 
 def _without_repeats(lines: list[dict], draft: list[dict]) -> list[dict]:
-    """Say each thing once. Of two lines where one only repeats part of the other, the fuller one stays."""
-    fresh: list[dict] = []
+    """Add the lines to the draft and say each thing once. A fuller line replaces every line it covers."""
+    kept = list(draft)
     for line in lines:
-        if any(_adds_nothing(line, other) for other in [*draft, *fresh]):
-            continue
-        place = next((n for n, other in enumerate(fresh) if _adds_nothing(other, line)), None)
-        if place is None:
-            fresh.append(line)
-        else:
-            fresh[place] = line
-    return fresh
+        if not any(_adds_nothing(line, other) for other in kept):
+            kept = [other for other in kept if not _adds_nothing(other, line)] + [line]
+    return kept
 
 
-SMALL_WORDS = set("a an and after at by during following for from in of on since the to was were when with".split())
+SAME_WORD = {"during": "in", "using": "in", "create": "make", "created": "made"}
+JOINS = {"and", "by", "for", "from", "in", "of", "that", "to", "with"}  # a line can end before these and stay true
 
 
 def _adds_nothing(line: dict, other: dict) -> bool:
-    """True when `other` already says it: the same text, a part of it, or nearly the same words."""
+    """True only when `other` surely says it too: the same words, or a piece of a fuller line. In doubt, both stay."""
     a, b = (plain(x["text"]).rstrip(".") for x in (line, other))
     if a == b:
-        return True
+        return line["under"] == other["under"] or not (line["under"] and other["under"])  # two jobs are two facts
     if line["section"] == "skills" or (line["section"], line["under"]) != (other["section"], other["under"]):
         return False
     names, more_names = names_in(line["text"]), names_in(other["text"])  # the original text: names have capitals
     if not (names <= more_names and numbers_in(a) <= numbers_in(b)):
         return False
-    words, more_words = (set(re.findall(r"[\w%]+", text)) - SMALL_WORDS for text in (a, b))
-    if words <= more_words:
+    words, more_words = _words(a), _words(b)
+    if words in _pieces(more_words):
         return True
-    alike = 0.6 if line["section"] == "summary" else 0.8  # two summary lines often differ in one skill only
-    return (names == more_names and numbers_in(a) == numbers_in(b)
-            and len(words & more_words) >= alike * len(words | more_words))
+    # Two summaries may not introduce the person twice: the same opening, names and numbers, and half the words.
+    return (line["section"] == "summary" and words[:3] == more_words[:3]
+            and names == more_names and numbers_in(a) == numbers_in(b)
+            and len(set(words) & set(more_words)) >= 0.5 * len(set(words) | set(more_words)))
+
+
+def _words(text: str) -> list[str]:
+    """The words to compare: no a, an or the, no plural s, and one word for `create` and `make`."""
+    words = [word.removesuffix("s") for word in re.findall(r"[\w%]+", text) if word not in ("a", "an", "the")]
+    return [SAME_WORD.get(word, word) for word in words]
+
+
+def _pieces(words: list[str]) -> list[list[str]]:
+    """What a line also says. `Built A and B in May` says `Built A`, `Built B` and `Built B in May`."""
+    lines = [words, *(words[:1] + words[n + 1:] for n, word in enumerate(words) if word == "and")]
+    return [line[:end] for line in lines for end in range(1, len(line) + 1) if end == len(line) or line[end] in JOINS]
 
 
 def _turn(topic: Topic | None) -> dict:
@@ -489,6 +502,11 @@ def _add_matches(matches: list[Match], needs: dict[str, list[str]]) -> list[Matc
 def _match_words(matches: list[Match]) -> str:
     count = {k: sum(m.status == k for m in matches) for k in ("matched", "transferable", "missing")}
     return ", ".join(f"{n} {k}" for k, n in count.items())
+
+
+def _many(count: int, word: str) -> str:
+    """1 fact, 2 facts."""
+    return f"{count} {word}{'' if count == 1 else 's'}"
 
 
 def _step(who: str, said: str, reply: Reply) -> dict:

@@ -22,7 +22,7 @@ export function Gaps({ matches }: { matches: Match[] }) {
           <span className="dot" aria-hidden="true">{MARKS[m.status]}</span>
           <div>
             <b>{m.need}</b> <span className="tag">{m.must_have ? "must" : "nice"}</span>
-            <small>{m.status[0].toUpperCase() + m.status.slice(1)}{m.reason && m.reason !== "Not asked yet." ? `. ${m.reason}` : ""}</small>
+            <small>{m.reason === "Not asked yet." ? "Not asked yet" : `${m.status[0].toUpperCase()}${m.status.slice(1)}${m.reason && `. ${m.reason}`}`}</small>
           </div>
         </li>
       ))}

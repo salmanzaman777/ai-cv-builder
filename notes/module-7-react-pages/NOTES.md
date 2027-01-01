@@ -27,7 +27,12 @@ It gives the app its screens for phone and computer: start, questions, review, r
 
 ## Tests
 
-14 page tests pass, on top of the 175 from before. I still have to check the look on a real phone and computer.
+15 page tests pass. The first test on the live app showed four small things, and all are fixed:
+
+- The review opened in the middle of the page. Now every new screen opens at its top.
+- The CV said two things twice, in other words.
+- A need showed "Missing" before the question about it was asked. Now it says "Not asked yet".
+- One question gave its reason as if it spoke about the person, not to them.
 
 ## Questions I may be asked
 
