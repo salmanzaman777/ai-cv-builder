@@ -1,6 +1,6 @@
 # Evidence
 
-Each claim and the test that proves it. The tests are in [`tests/`](../../tests), and GitHub runs them after every push. Screenshots of the live app are added to this folder.
+Each claim and the test that proves it. The tests are in [`tests/`](../../tests), and GitHub runs them after every push. Screenshots of the live app are in this folder.
 
 ## Guardrails
 
@@ -49,3 +49,10 @@ Each claim and the test that proves it. The tests are in [`tests/`](../../tests)
 | The model is busy | The app waits and asks again, up to four times | `test_a_busy_model_is_asked_again_after_a_wait` |
 | The free units of the day are used up | 429, and the app says when to come back | `test_used_up_units_say_when_to_come_back` |
 | Many people at the same time | Limits hold, and equal answers are saved once | `test_many_at_once_never_pass_the_limit`, `test_five_equal_answers_save_one` |
+
+## Screenshots of the live app
+
+| Picture | What it shows |
+|---|---|
+| [All routes](swagger-all-routes.png) | Swagger, 2 January 2027: every route in four groups, each with one plain sentence |
+| [One route](swagger-one-route.png) | Swagger, 2 January 2027: `POST /sessions` with its fields, an example answer, and an example for each of 400, 401, 413, 415, 422, 429 and 503 |
