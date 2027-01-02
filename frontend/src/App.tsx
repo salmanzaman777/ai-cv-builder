@@ -30,7 +30,7 @@ export function App() {
     <>
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus(); }}>Skip to the content</a>
       <header className="top">
-        <a className="brand" href="#/"><span className="mark" aria-hidden="true">✓</span>True CV</a>
+        <a className="brand" href="#/"><Mark />True CV</a>
         <nav>
           {visitor !== "nobody" && <a href="#/mine">My CVs</a>}
           {visitor === "member" ? <button className="link" onClick={logOut}>Log out</button> : <a href="#/account">Log in</a>}
@@ -44,4 +44,9 @@ export function App() {
       </main>
     </>
   );
+}
+
+/** The sign of the app: lines of a CV, and one that is checked. */
+function Mark() {
+  return <svg className="mark" viewBox="0 0 22 22" aria-hidden="true"><path d="M2 5h18M2 11h8M2 17h6M12 15.5l3 3 6-7" /></svg>;
 }

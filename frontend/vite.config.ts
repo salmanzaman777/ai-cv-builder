@@ -8,5 +8,5 @@ export default defineConfig({
   plugins: [react()],
   server: { proxy: { "/sessions": api, "/auth": api, "/templates": api, "/docs": api, "/openapi.json": api } },
   build: { outDir: "../dist", emptyOutDir: true, assetsInlineLimit: 0 },
-  test: { environment: "jsdom", globals: true, setupFiles: "./src/test-setup.ts" },
+  test: { environment: "jsdom", globals: true, setupFiles: "./src/test-setup.ts", css: true }, // css: one test reads the colours
 });
