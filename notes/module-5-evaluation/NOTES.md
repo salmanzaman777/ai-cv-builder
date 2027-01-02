@@ -38,7 +38,7 @@ The first practice run (v4) did its job: it showed real faults while the 10 unse
 
 In the second round (v5, four agents only) the judge called 4 of 54 lines invented. Claude read them all: two are true ("Influencer marketing" for someone who works with 12 influencers), and two are loose wording ("performance changes"). Each need and its search words are now saved too, so a score can be explained later.
 
-In the third round (v6) no line was called invented, 0 of 43. One case is missing, because an AI service refused a call at that moment. The free units had not run out, because other cases finished after it. Reading it showed two faults of another kind: a true line was refused, and the score called a word missing that was there. Both are fixed.
+In the third round (v6) no line was called invented, 0 of 43. One case is missing, because an AI service refused a call. At the end of that run, about 9,900 of the 10,000 free units of that day were used. Reading it showed two faults of another kind: a true line was refused, and the score called a word missing that was there. Both are fixed.
 
 In the fourth round (v7) all 5 cases finished. The judge called 2 of 54 lines invented, and both are true: they come from the person's duties, not from the skills list. Claude read every line and found no false one, so the agents stay as they are. One weakness stays: the Writer sometimes leaves out true duties.
 

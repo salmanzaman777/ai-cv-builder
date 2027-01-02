@@ -33,7 +33,9 @@ It reads a job ad and makes a clean list: the role, the company, the duties, and
 
 Then I ran it on the real AI, on 31 December. It read 10 of 10 job ads and refused the recipe. A typical ad took 5 seconds, and the slowest took 25. All 11 calls used 153 of the 10,000 free units for the day.
 
-On 2 January the live app stopped at its first step. The log showed that Cloudflare refused the calls, and the app gave up after less than 2 seconds. Most of the day's free units were still left, so Cloudflare was most likely just busy. Now the app waits and asks again. Cloudflare sends the same error when the free units of the day are used up, so the code reads the words of the error to tell the two apart.
+On 2 January the live app stopped at its first step. The log showed that Cloudflare refused the calls. Cloudflare sends the same error for two reasons: it is busy, or the free units of the day are used up. The app could not tell them apart. Now it reads the words of the error: if the AI is busy, it waits and asks again, and if the units are used up, it says so at once.
+
+The new log then showed the real reason that day: Cloudflare said that the units were used up. Its own page showed only 1,680 of 10,000 at that time, and I do not know why. Claude first took it for a busy AI, and that was wrong.
 
 ## Questions I may be asked
 
