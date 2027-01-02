@@ -128,7 +128,7 @@ Employers, titles, dates and degrees are never written by a model. Code prints t
 **I give up:** resetting a forgotten password, because the app never sends mail.
 
 ### Monitoring
-**Chosen:** Langfuse. It records time, tokens and errors for each agent and path. Text is replaced by the word "hidden" twice: before the call, and again by a masking function.
+**Chosen:** Langfuse. It records time, tokens and errors for each agent and path. Text is replaced by the word "hidden" twice: before the call, and again by a masking function. Of an error, only its name is sent, because an AI host can repeat the CV inside its error.
 **Rejected:** plain logs, because they cannot show which agent is slow.
 
 ## 4. The API

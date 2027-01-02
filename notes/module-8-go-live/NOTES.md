@@ -11,7 +11,7 @@ It puts the app on a public address and shows how well it runs.
 1. I push to GitHub, and Vercel puts the new version online.
 2. Neon keeps the database, and Cloudflare runs the AI.
 3. I start one GitHub workflow by hand, once. It makes the database tables.
-4. Langfuse shows the time, cost and errors of each agent. It never gets CV text.
+4. Langfuse shows the time, cost and errors of each agent. It never gets CV text. Of an error, it gets only the name.
 5. GitHub checks the app every hour. The same check deletes CVs older than 7 days.
 
 ## Where the keys are
@@ -40,6 +40,9 @@ No key is in the code, a file or a chat.
 
 **What do I check first if the app is slow?**
 Langfuse, because it shows which agent took the time.
+
+**Why does Langfuse get only the name of an error?**
+An AI host can repeat my request inside its error, and the request holds the CV. On 2 January Claude tried 11 kinds of failure on a local test server. In one of them, CV text was in the trace. Now only names leave, such as RateLimitError, and a test checks it.
 
 **What happens when the free limit is used up?**
 The app says so in plain words and keeps the work. It opens again at 5 AM Karachi time. If the AI is only busy, the app waits and tries again by itself.

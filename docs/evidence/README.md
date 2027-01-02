@@ -19,7 +19,7 @@ Each claim and the test that proves it. The tests are in [`tests/`](../../tests)
 | A question about age or religion | It is not shown | `test_unfair_repeated_and_leaking_questions_are_not_shown` |
 | Contact details sent to the model | They are taken out first | `test_the_model_never_sees_contact_details` |
 | CV text in the logs or readable in the database | Neither happens | `test_nothing_private_is_readable_in_the_database_or_the_logs` |
-| CV text in the monitoring tool | Only numbers are sent | `test_a_trace_holds_numbers_and_no_cv_text` |
+| CV text in the monitoring tool | Only numbers and the names of errors are sent | `test_a_trace_holds_numbers_and_no_cv_text`, `test_a_failed_call_sends_only_the_names_of_its_errors` |
 | My account number at the AI host in the log | It is kept out | `test_the_log_does_not_show_the_ai_address` |
 | One user opens another's CV | 404 | `test_one_member_never_reaches_another_members_cv` |
 | Old CVs stay for ever | Deleted after 7 days | `test_old_sessions_are_deleted_by_the_hourly_check` |
