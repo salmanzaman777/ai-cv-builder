@@ -1,23 +1,23 @@
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { api } from "../api";
 import { useWork } from "../hooks";
-import { Gaps, Problem } from "../parts/Small";
+import { Button, Needs, Problem, Sweep } from "../parts/Small";
+import { Stage } from "../parts/Stage";
 import type { View } from "../types";
 
 const DONT_HAVE = "I don't have this.";
 
-/** Screen 2: one question at a time. The gap table fills up beside it. */
+/** Screen 2: one question at a time. The list of needs fills up beside it. */
 export function Interview({ view, onView }: { view: View; onView: (view: View) => void }) {
   const question = view.question!;
   const [answer, setAnswer] = useState("");
   const { busy, problem, run } = useWork();
   const box = useRef<HTMLTextAreaElement>(null);
-  const now = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (view.chat.length) now.current?.scrollIntoView?.({ block: "center" });
+    window.scrollTo(0, 0); // every question stands at the top
     box.current?.focus({ preventScroll: true });
-  }, [question.number, view.chat.length]);
+  }, [question.number]);
   useEffect(() => {
     if (!box.current) return;
     box.current.style.height = "auto";
@@ -37,38 +37,41 @@ export function Interview({ view, onView }: { view: View; onView: (view: View) =
     }
   };
 
+  const count = <p className="count">Question {question.number} of up to {question.of_up_to}{view.role && ` for ${view.role}`}</p>;
   return (
-    <div className="two">
-      <section className="chat" aria-label="Interview">
-        <p className="crumb">{view.role || "Your interview"}</p>
-        {view.chat.map((c, n) => (
-          <div className="turn" key={n}>
-            <p className="asked">{c.question}</p>
-            <p className="said">{c.answer}</p>
-            {c.saved.length > 0 && <p className="saved">Saved {c.saved.length} fact{c.saved.length === 1 ? "" : "s"}</p>}
-          </div>
-        ))}
-        <div className="now" ref={now} aria-live="polite">
-          {question.note && <p className="hint">{question.note}</p>}
-          <p className="count">Question {question.number} of up to {question.of_up_to}</p>
-          <h1>{question.text}</h1>
-          {question.why && <p className="why">Why I ask: {question.why}</p>}
-        </div>
-        <Problem text={problem} />
-        <form className="answer" onSubmit={submit}>
-          <label className="hidden" htmlFor="answer">Your answer</label>
-          <textarea id="answer" ref={box} rows={3} maxLength={2000} placeholder="Type your answer" value={answer}
-            onChange={(e) => setAnswer(e.target.value)} onKeyDown={keys} readOnly={busy} />
-          <div className="row">
-            <button type="button" className="plain" disabled={busy} onClick={() => send(DONT_HAVE)}>I don't have this</button>
-            <button type="button" className="plain" disabled={busy} onClick={() => send("", true)}>That is enough</button>
-            <button className="button" disabled={busy}>{busy ? "Reading…" : "Send"}</button>
-          </div>
-        </form>
-      </section>
-      <aside className="side">
-        <details className="card" open><summary><h2>Match so far</h2></summary><Gaps matches={view.gap_analysis} /></details>
-      </aside>
-    </div>
+    <>
+      <Stage step={1} above={count} title={question.text}>
+        {question.note && <p className="heard">{question.note}</p>}
+        {question.why && <p>Why I ask: {question.why}</p>}
+      </Stage>
+      <div className="sheet two">
+        <section aria-label="Interview">
+          <Problem text={problem} />
+          <form className="answer" onSubmit={submit}>
+            <label className="hidden" htmlFor="answer">Your answer</label>
+            <textarea id="answer" ref={box} rows={3} maxLength={2000} placeholder="Type your answer" value={answer}
+              onChange={(e) => setAnswer(e.target.value)} onKeyDown={keys} readOnly={busy} />
+            <div className="row">
+              <button type="button" className="plain" disabled={busy} onClick={() => send(DONT_HAVE)}>I don't have this</button>
+              <button type="button" className="plain" disabled={busy} onClick={() => send("", true)}>That is enough</button>
+              <Button busy={busy} idle={<>Send{answer.trim() && <Sweep />}</>} working="Reading…" />
+            </div>
+            {!answer.trim() && !busy && <Sweep key={question.number} />}
+          </form>
+          {view.chat.length > 0 && (
+            <ol className="older" aria-label="Your answers so far">
+              {[...view.chat].reverse().map((c, n) => (
+                <li key={view.chat.length - n}>
+                  <span>{c.question}</span>
+                  <p>{c.answer}</p>
+                  {c.saved.length > 0 && <b>Saved {c.saved.length} fact{c.saved.length === 1 ? "" : "s"}</b>}
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+        <aside><Needs matches={view.gap_analysis} /></aside>
+      </div>
+    </>
   );
 }

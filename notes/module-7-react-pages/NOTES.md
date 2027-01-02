@@ -17,17 +17,27 @@ It gives the app its screens for phone and computer: start, questions, review, r
 - `frontend/src/screens/`: one file for each screen
 - `frontend/src/api.ts`: the only file that talks to the server
 - `frontend/src/parts/SideBySide.tsx`: old and new lines with changed words marked
-- `frontend/src/app.css`: the look, made for phones first
+- `frontend/src/parts/Stage.tsx`: the black top with the five steps
+- `frontend/src/app.css`: the look, made for phones first. All colours stand in its first lines
+- `NEW-LOOK.md`, in this folder: the design that I approved before it was built
 
 ## My choices
 
 - **React and no extra libraries:** the app is small, so more tools would only make it harder to explain.
+- **One colour, one job:** blue means "act here" or "you are here". Green means "done" or "proved".
+- **The ring of light has a reason:** it shows what can be used, what comes next, or that the app is working. It turns three times and then rests.
+- **Lighter blue, but still easy to read:** a test checks the contrast of every pair of colours.
+- **The photo on the start page has a job:** a green thread shows that one line of the CV comes from the person's own words. Three sizes keep it fast.
 - **The person confirms the facts before any writing:** they stay in control.
 - **The login pass sits in a cookie that scripts cannot read:** that makes it much harder to steal.
 
 ## Tests
 
-15 page tests pass. The first test on the live app showed four small things, and all are fixed:
+21 page tests pass. Six of them came with the new look and check the light on the next step, the five steps, the older answers, the colours and the photo. The other 15 are unchanged, so they also show that the new look broke nothing.
+
+The new look comes in three parts. Part 1 is done: the frame, start, gap analysis and interview.
+
+The first test on the live app showed four small things, and all are fixed:
 
 - The review opened in the middle of the page. Now every new screen opens at its top.
 - The CV said two things twice, in other words.

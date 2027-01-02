@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Gaps, Problem } from "../parts/Small";
+import { Needs, Problem } from "../parts/Small";
 import type { Contact, Fact, FactChange, Kind, Review as ReviewData, View } from "../types";
 
 const TITLES: [Kind, string][] = [
@@ -38,7 +38,7 @@ export function Review({ view, problem, onSend }: { view: View; problem: string;
       <Problem text={problem} />
       {view.weak_match && <p className="hint">You show {must.filter((m) => m.status === "matched").length} of the {must.length} must-haves.
         I can make you an honest CV, but this job may be a stretch.</p>}
-      {view.path === "B" && <details className="card"><summary><h2>Gap analysis</h2></summary><Gaps matches={view.gap_analysis} /></details>}
+      {view.path === "B" && <details className="card"><summary><h2>Gap analysis</h2></summary><Needs matches={view.gap_analysis} /></details>}
       <section className="card"><h2>Top of the CV</h2><p className="note">The AI never sees these.</p>
         <div className="grid">
           {CONTACT.map(([key, label, type]) => (

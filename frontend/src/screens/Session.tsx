@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { api, ApiError } from "../api";
 import type { Visitor } from "../App";
 import { goTo } from "../hooks";
+import { Live } from "../parts/Small";
 import type { Review as ReviewData, View } from "../types";
 import { GapAnalysis } from "./GapAnalysis";
 import { Interview } from "./Interview";
@@ -21,12 +22,12 @@ export function Session({ id, visitor }: { id: string; visitor: Visitor }) {
     api.view(id).then((v) => { setView(v); setError(null); }).catch((e: ApiError) => setError(e));
   }, [id]);
   useEffect(load, [load]);
-  // Every new screen opens at its top. Only the interview moves to its own newest question.
+  // Every new screen opens at its top. The interview does this by itself for each question.
   const screen = sent ? "working" : view?.report ? "results" : view?.stage;
   useEffect(() => { if (screen && screen !== "interview") window.scrollTo(0, 0); }, [screen]);
 
   if (error) return <Gone error={error} onRetry={load} />;
-  if (!view) return <p className="live" role="status">Opening your CV…</p>;
+  if (!view) return <section className="stage"><Live>Opening your CV…</Live></section>;
 
   // The writing runs on the server. This page only starts it and then watches.
   const start = (work: () => Promise<View>) => {

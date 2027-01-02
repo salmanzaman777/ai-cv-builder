@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { App } from "./App";
+import css from "./app.css?raw";
 import type { Report, View } from "./types";
 
 const score = (total: number) => ({
@@ -226,4 +227,78 @@ test("a lost connection says so in plain words", async () => {
   server["GET /sessions/s1"] = () => { throw new TypeError("Failed to fetch"); };
   open("/cv/s1");
   expect(await screen.findByText(/The connection was lost/)).toBeInTheDocument();
+});
+
+/** Where the light for the next step is. There is never more than one. */
+const light = () => {
+  const found = document.querySelectorAll(".sweep");
+  expect(found).toHaveLength(1);
+  return found[0].closest("label, button")?.textContent;
+};
+
+test("the light on the start page shows the first thing that is still missing", async () => {
+  const user = open("/");
+  expect(light()).toMatch(/^The job description/);
+  await user.type(screen.getByLabelText(/^The job description/), "Cloud Manager wanted");
+  expect(light()).toMatch(/^Your name/);
+  await user.type(screen.getByLabelText(/Your name/), "Sana Sample");
+  expect(light()).toBe("Read this job");
+  await user.click(screen.getByRole("radio", { name: /Optimize my CV/ }));
+  expect(light()).toMatch(/^Your CV/);
+  await user.upload(screen.getByLabelText(/^Your CV/), new File(["I ran a shop"], "cv.txt", { type: "text/plain" }));
+  expect(light()).toBe("Read this job");
+});
+
+test("the light in the interview moves from the answer to the Send button", async () => {
+  server["GET /sessions/s1"] = [200, base];
+  const user = open("/cv/s1");
+  const answer = await screen.findByLabelText("Your answer");
+  expect(answer.parentElement!.querySelector(".sweep")).not.toBeNull();
+  await user.type(answer, "I run a shop");
+  expect(light()).toBe("Send");
+});
+
+test("the five steps show where the person is", async () => {
+  server["GET /sessions/s1"] = [200, base];
+  open("/cv/s1");
+  const way = await screen.findByRole("list", { name: "Your way to the CV" });
+  const steps = within(way).getAllByRole("listitem");
+  expect(steps.map((s) => s.textContent)).toEqual(["Job ad", "Interview", "Your facts", "Writing and checking", "Your CV"]);
+  expect(steps.filter((s) => s.getAttribute("aria-current") === "step").map((s) => s.textContent)).toEqual(["Interview"]);
+});
+
+test("older answers stand below, the newest first, and the needs are counted", async () => {
+  const chat = [{ question: "First?", answer: "One", saved: [] }, { question: "Second?", answer: "Two", saved: ["F1"] }];
+  const needs = [{ ...base.gap_analysis[0], status: "matched", reason: "Uses it daily" }, { ...base.gap_analysis[0], id: "N2", need: "SQL" }];
+  server["GET /sessions/s1"] = [200, { ...base, chat, gap_analysis: needs }];
+  open("/cv/s1");
+  const older = await screen.findByRole("list", { name: "Your answers so far" });
+  expect(within(older).getAllByRole("listitem").map((i) => i.textContent)).toEqual(["Second?TwoSaved 1 fact", "First?One"]);
+  expect(screen.getByRole("heading", { name: "You show 1 of 2 needs" })).toBeInTheDocument();
+});
+
+/** How clearly a colour stands out from another: 1 is not at all, 21 is black on white. Small text needs 4.5, a thick line 3. */
+const contrast = (a: string, b: string) => {
+  const light = (name: string) => {
+    const hex = css.match(new RegExp(`--${name}: #([0-9a-f]{6})`))![1];
+    const [r, g, blue] = [0, 2, 4].map((n) => parseInt(hex.slice(n, n + 2), 16) / 255).map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * blue + 0.05;
+  };
+  return Math.max(light(a), light(b)) / Math.min(light(a), light(b));
+};
+
+test("every colour for text can be read on the colour behind it", () => {
+  const pairs = ["white on blue", "white on blue-dark", "ink on white", "soft on white", "soft on desk", "soft on blue-soft", "blue-text on white", "blue-text on desk", "blue-text on blue-soft",
+    "green-text on white", "green-text on green-soft", "red on white", "red on red-soft", "ink on amber-soft", "on-black on black", "quiet-on-black on black", "blue-bright on black",
+    "green-on-black on black", "red-on-black on black"];
+  const weak = pairs.filter((pair) => contrast(...(pair.split(" on ") as [string, string])) < 4.5);
+  expect(weak).toEqual([]);
+  expect(contrast("edge", "white")).toBeGreaterThan(3); // the border of a box
+});
+
+test("the picture on the start page comes in three sizes and has words for people who cannot see it", () => {
+  open("/");
+  const picture = screen.getByRole("img", { name: /finished CV on a tablet/ });
+  expect(picture.getAttribute("srcset")!.split(",").map((size) => size.trim().split(" ")[1])).toEqual(["900w", "1600w", "2400w"]);
+  expect(picture).toHaveAttribute("width"); // so the page does not jump while it loads
 });
