@@ -9,7 +9,7 @@ from contextlib import asynccontextmanager
 from langgraph.types import Command
 
 from app import config, interview
-from app.llm import BadReply, ModelClient, ModelUnavailable, OutOfTime, deadline
+from app.llm import BadReply, FreeUnitsUsedUp, ModelClient, ModelUnavailable, OutOfTime, deadline
 from app.graph import build_graph, letter_step, review_step
 from app.parsing.files import CvFileError, read_job_file
 from app.parsing.intake import RIGHT_TO_LEFT, take_in_cv
@@ -36,6 +36,8 @@ NOT_FOUND = AppError(404, "not_found", "I cannot find this session. It may have 
 BUSY = AppError(409, "still_working", "I am still working on your last answer. One moment, please.")
 NO_MODEL = AppError(503, "model_unavailable",
                     "This is taking longer than usual. Your answers are saved. Try again.")
+NOT_STARTED = AppError(503, "model_unavailable",
+                       "I could not read this job just now. This try does not count. Please try again in a minute.")
 FULL = AppError(429, "daily_limit",
                 "Today's free limit is reached. Your work is saved. Please come back after 5 AM (Karachi time).")
 
@@ -77,10 +79,12 @@ class CvService:
             state = await self._state(session)
             if not state.values["job"]["is_job_ad"]:
                 raise AppError(400, "not_a_job", "This does not look like a job description. Please paste the full text of the job ad.")
-        except Exception:
+        except Exception as error:
             await self._forget(session)
             for key in counted:
                 await self.store.give_back(key)
+            if error is NO_MODEL:  # its words "your answers are saved" are not true here
+                raise NOT_STARTED from error
             raise
         await self.store.release(session, 1)
         return session
@@ -186,7 +190,7 @@ class CvService:
                 await self.graph.ainvoke(value, _config(session), durability="sync")
         except (ModelUnavailable, BadReply, OutOfTime) as error:
             log.error("session=%s action=%s stopped=%s", session, action, type(error).__name__)
-            raise NO_MODEL from error
+            raise (FULL if isinstance(error, FreeUnitsUsedUp) else NO_MODEL) from error
         finally:
             deadline.reset(time_token)
             trace_labels.reset(label_token)

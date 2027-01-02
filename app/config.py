@@ -22,6 +22,7 @@ CV_MIN_CHARACTERS = 200
 # Limits on every call that leaves the app, in seconds.
 MODEL_TIMEOUT = 60
 MODEL_RETRIES = 2
+BUSY_WAITS = (2, 4, 8, 16)  # the host is often full for some seconds, so wait before each new try
 DATABASE_TIMEOUT = 10
 LAST_MODEL_START = 230  # the host stops a request at 300 seconds
 

@@ -5,7 +5,7 @@ import json
 import pytest
 
 from app import schemas as sc
-from app.llm import Reply
+from app.llm import ModelUnavailable, Reply
 from evals import metrics, run_eval
 from evals.candidate import CandidateReply, SimulatedCandidate
 from evals.check_lies import build
@@ -109,6 +109,13 @@ async def test_a_whole_case_gives_every_measure(tmp_path, monkeypatch):
     assert "=== four-1 B1" in shown and "BAD " + result["lines"][0] in shown and "letter " in shown
     (tmp_path / "labels.csv").write_text("run,case,clarity\nfour-1,B1,5\n")
     assert run_eval.agreement(tmp_path / "labels.csv") == "The judge agrees with me on 1 of 1 CVs."
+
+    def used_up(_):
+        raise ModelUnavailable("RateLimitError")
+
+    model = StandIn()
+    model.letter_writer = used_up
+    assert run_eval.to_do(await run_eval.run_case(case, "four", model, Helper(), folder))  # not counted as "no letter"
 
 
 async def test_the_single_agent_sees_its_own_work_and_the_four_do_not():

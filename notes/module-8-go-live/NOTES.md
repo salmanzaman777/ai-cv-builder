@@ -42,7 +42,7 @@ No key is in the code, a file or a chat.
 Langfuse, because it shows which agent took the time.
 
 **What happens when the free limit is used up?**
-The app says so in plain words and keeps the work. It opens again at 5 AM Karachi time.
+The app says so in plain words and keeps the work. It opens again at 5 AM Karachi time. If the AI is only busy, the app waits and tries again by itself.
 
 **What if an update breaks the app?**
 Vercel keeps the older versions, so I can go back to the last good one.

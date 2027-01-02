@@ -67,11 +67,11 @@ async def make_cv(case: dict, model: ModelClient, candidate: SimulatedCandidate)
     contact = {**given["contact"], "email": f"{case['id'].lower()}@example.com"}
     await graph.ainvoke(Command(resume={"facts": facts, "contact": contact}), run)
     cv = (await graph.aget_state(run)).values
-    try:  # the letter is an extra: if it fails, the CV still counts
+    try:  # the letter is an extra: if the design fails at it, the CV still counts
         await graph.aupdate_state(run, letter_step(), as_node="ats_score")
         await graph.ainvoke(None, run)
         letter = (await graph.aget_state(run)).values["letter"]
-    except (BadReply, ModelUnavailable) as error:
+    except BadReply as error:
         letter = {"error": type(error).__name__}
     steps = (await graph.aget_state(run)).values["activity"]
     return {**cv, "letter": letter, "letter_steps": steps[len(cv["activity"]):], "clashes": clashes}

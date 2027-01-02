@@ -1,10 +1,21 @@
-"""What leaves the app for Langfuse."""
+"""What leaves the app for Langfuse, and what stays out of the log."""
+
+import logging
 
 from langfuse import Langfuse
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from app import tracing
+
+
+def test_the_log_does_not_show_the_ai_address():
+    """It holds my Cloudflare account number. The OpenAI client logs it under the name of its web library."""
+    from openai import _base_client
+
+    import app.main  # noqa: F401  sets up the log
+
+    assert logging.getLogger(_base_client.httpx2.__name__).level == logging.WARNING
 
 
 def test_a_trace_holds_numbers_and_no_cv_text(monkeypatch):
