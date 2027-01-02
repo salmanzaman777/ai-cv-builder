@@ -34,7 +34,7 @@ No key is in the code, a file or a chat.
 | New CV from start to PDF, on a phone | to fill in |
 | Old CV from start to PDF, on a computer | to fill in |
 | Cover letter and all three designs | to fill in |
-| Langfuse shows each agent and no CV text | to fill in |
+| Langfuse shows each agent and no CV text | 2 January: one refused call arrived with its agent, time, path and the error's name, and no text. A whole CV: to fill in |
 
 ## Questions I may be asked
 
@@ -43,6 +43,9 @@ Langfuse, because it shows which agent took the time.
 
 **Why does Langfuse get only the name of an error?**
 An AI host can repeat my request inside its error, and the request holds the CV. On 2 January Claude tried 11 kinds of failure on a local test server. In one of them, CV text was in the trace. Now only names leave, such as RateLimitError, and a test checks it.
+
+**Why does Langfuse show a cost when I pay nothing?**
+I stay inside Cloudflare's free units. I gave Langfuse Cloudflare's normal price, $0.10 for a million tokens in and $0.30 for a million out, so that I can see what a CV would cost.
 
 **What happens when the free limit is used up?**
 The app says so in plain words and keeps the work. It opens again at 5 AM Karachi time. If the AI is only busy, the app waits and tries again by itself.
