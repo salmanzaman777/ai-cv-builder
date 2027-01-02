@@ -1,9 +1,10 @@
 """The only place where the app talks to a language model.
 
-Each call has a time limit, two retries for a busy server, and one repair if the
-reply does not fit its Pydantic shape. After that it stops with a clear error.
+Each call has a time limit, two quick retries, some waits for a busy host, and one
+repair if the reply does not fit its Pydantic shape. After that it stops with a clear error.
 """
 
+import asyncio
 import json
 import logging
 import re
@@ -13,7 +14,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Generic, TypeVar
 
-from openai import APIError, AsyncOpenAI
+from openai import APIError, AsyncOpenAI, RateLimitError
 from pydantic import BaseModel, ValidationError
 
 from app import config
@@ -28,6 +29,10 @@ deadline: ContextVar[float] = ContextVar("deadline", default=float("inf"))
 
 class ModelUnavailable(Exception):
     """The model is down, slow or out of free units. The API turns this into a 503."""
+
+
+class FreeUnitsUsedUp(ModelUnavailable):
+    """No free units are left today. Waiting some seconds does not help. The API turns this into a 429."""
 
 
 class OutOfTime(Exception):
@@ -146,21 +151,31 @@ class ModelClient:
     async def _send(
         self, agent: str, messages: list[dict], temperature: float, max_tokens: int
     ) -> tuple[str, int, int]:
-        """One request to the provider. Any failure becomes ModelUnavailable."""
+        """One request to the provider, sent again while it is busy. Any failure becomes ModelUnavailable.
+
+        Cloudflare sends the same error for "busy" and for "no free units left". Only its words differ.
+        """
         extra = {}
         if self.settings.provider == "cloudflare":
             extra = {"chat_template_kwargs": {"enable_thinking": False}}
-        try:
-            reply = await self.client.chat.completions.create(
-                model=self.settings.model_for(agent),
-                messages=messages,
-                temperature=temperature,
-                max_tokens=max_tokens,
-                extra_body=extra,
-            )
-        except APIError as error:
-            log.error("agent=%s model_error=%s", agent, type(error).__name__)
-            raise ModelUnavailable(type(error).__name__) from error
+        for wait in (*config.BUSY_WAITS, None):
+            try:
+                reply = await self.client.chat.completions.create(
+                    model=self.settings.model_for(agent),
+                    messages=messages,
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                    extra_body=extra,
+                )
+                break
+            except APIError as error:
+                failure = FreeUnitsUsedUp if "daily free allocation" in str(error.body) else ModelUnavailable
+                busy = isinstance(error, RateLimitError) and failure is ModelUnavailable
+                if not busy or wait is None or time.monotonic() + wait > deadline.get():
+                    log.error("agent=%s model_error=%s stopped=%s", agent, type(error).__name__, failure.__name__)
+                    raise failure(type(error).__name__) from error
+                log.warning("agent=%s busy, next try in %s s", agent, wait)
+                await asyncio.sleep(wait)
         text = reply.choices[0].message.content or ""
         usage = reply.usage
         return text, usage.prompt_tokens if usage else 0, usage.completion_tokens if usage else 0

@@ -1,15 +1,16 @@
 """The one door to the language model: shapes, one repair, failures, time limit."""
 
 import json
+import time
 from types import SimpleNamespace
 
 import httpx
 import pytest
-from openai import APITimeoutError
+from openai import APITimeoutError, RateLimitError
 
 from app import config
 from app.agents.job_analyst import analyze_job
-from app.llm import BadReply, ModelClient, ModelUnavailable, OutOfTime, as_material, deadline, read_json
+from app.llm import BadReply, FreeUnitsUsedUp, ModelClient, ModelUnavailable, OutOfTime, as_material, deadline, read_json
 
 GOOD = {"is_job_ad": True, "role": "Accounts Assistant", "company": "Harlow Foods", "needs": [
     {"name": "Xero", "must_have": False, "search_words": ["Xero"]},
@@ -66,6 +67,49 @@ async def test_a_provider_failure_has_one_name():
     model, _ = client(APITimeoutError(request=httpx.Request("POST", "https://example.com")))
     with pytest.raises(ModelUnavailable):
         await analyze_job(model, "x")
+
+
+def refused(message):
+    """Cloudflare sends the same code, 429, for two different reasons. Only the words tell them apart."""
+    reply = httpx.Response(429, request=httpx.Request("POST", "https://example.com"))
+    return RateLimitError("Error code: 429", response=reply, body={"errors": [{"message": f"AiError: {message}"}]})
+
+
+BUSY = refused("Capacity temporarily exceeded, please try again.")
+USED_UP = refused("You have used up your daily free allocation of 10,000 neurons.")
+
+
+async def test_a_busy_model_is_asked_again_after_a_wait(monkeypatch):
+    monkeypatch.setattr(config, "BUSY_WAITS", (0, 0))
+    model, fake = client(BUSY, BUSY, GOOD)
+    assert (await analyze_job(model, "x")).data.role == "Accounts Assistant"
+    assert len(fake.requests) == 3
+
+
+async def test_a_model_that_stays_busy_stops_the_call(monkeypatch):
+    monkeypatch.setattr(config, "BUSY_WAITS", (0, 0))
+    model, fake = client(BUSY, BUSY, BUSY, GOOD)
+    with pytest.raises(ModelUnavailable) as stopped:
+        await analyze_job(model, "x")
+    assert len(fake.requests) == 3 and not isinstance(stopped.value, FreeUnitsUsedUp)
+
+
+async def test_used_up_units_stop_the_call_at_once():
+    model, fake = client(USED_UP, GOOD)
+    with pytest.raises(FreeUnitsUsedUp):
+        await analyze_job(model, "x")
+    assert len(fake.requests) == 1
+
+
+async def test_no_wait_goes_past_the_deadline():
+    model, fake = client(BUSY, GOOD)
+    token = deadline.set(time.monotonic() + 1)
+    try:
+        with pytest.raises(ModelUnavailable):
+            await analyze_job(model, "x")
+    finally:
+        deadline.reset(token)
+    assert len(fake.requests) == 1
 
 
 async def test_without_a_key_nothing_is_sent():

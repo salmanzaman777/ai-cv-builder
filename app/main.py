@@ -26,7 +26,8 @@ from app.service import AppError, CvService
 from app.store import Store, open_pool, short_hash
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
-logging.getLogger("httpx").setLevel(logging.WARNING)
+for web_library in ("httpx", "httpx2"):  # their lines hold my Cloudflare account number
+    logging.getLogger(web_library).setLevel(logging.WARNING)
 log = logging.getLogger("cv.api")
 PAGES = Path(__file__).parent.parent / "dist"  # the React pages after `npm run build`
 COOKIE = "cv_token"
@@ -301,21 +302,21 @@ async def read_session(service: Service, owner: Owner, session: Session) -> dict
 
 
 @app.post("/sessions/{session}/answers", tags=["CV"], summary="Answer the current question",
-          responses=examples.success(200, "Saved, with the next question", examples.VIEW) | _errors(401, 404, 409, 422, 503))
+          responses=examples.success(200, "Saved, with the next question", examples.VIEW) | _errors(401, 404, 409, 422, 429, 503))
 async def send_answer(service: Service, owner: Owner, session: Session, body: AnswerIn) -> dict:
     """Send the question's number with the answer. Set `enough` to end the interview."""
     return await service.answer(owner, session, body.question, body.answer, body.enough)
 
 
 @app.post("/sessions/{session}/cv", status_code=201, tags=["CV"], summary="Write, check and score the CV",
-          responses=examples.success(201, "The CV is ready", examples.DONE) | _errors(401, 404, 409, 422, 503))
+          responses=examples.success(201, "The CV is ready", examples.DONE) | _errors(401, 404, 409, 422, 429, 503))
 async def make_cv(service: Service, owner: Owner, session: Session, body: ReviewIn) -> dict:
     """Takes the reviewed facts. Safe to send again if the connection was lost."""
     return await service.generate(owner, session, body)
 
 
 @app.post("/sessions/{session}/continue", tags=["CV"], summary="Carry on after a failure",
-          responses=examples.success(200, "The session after the step", examples.VIEW) | _errors(401, 404, 409, 503))
+          responses=examples.success(200, "The session after the step", examples.VIEW) | _errors(401, 404, 409, 429, 503))
 async def continue_session(service: Service, owner: Owner, session: Session) -> dict:
     """Runs the step that failed again. Your answers are not needed a second time."""
     return await service.carry_on(owner, session)
@@ -337,7 +338,7 @@ async def read_report(service: Service, owner: Owner, session: Session) -> dict:
 
 
 @app.post("/sessions/{session}/letter", status_code=201, tags=["CV"], summary="Write and check a cover letter",
-          responses=examples.success(201, "The letter is ready", examples.DONE) | _errors(401, 404, 409, 503))
+          responses=examples.success(201, "The letter is ready", examples.DONE) | _errors(401, 404, 409, 429, 503))
 async def make_letter(service: Service, owner: Owner, session: Session) -> dict:
     """Uses the same confirmed facts as the CV, and the same Fact-Checker."""
     return await service.write_letter(owner, session)

@@ -24,6 +24,7 @@ It reads a job ad and makes a clean list: the role, the company, the duties, and
 
 - **Gemma 4 on Cloudflare:** it is free and needs no bank card.
 - **One repair only:** more tries cost time and free units.
+- **Patience when the AI is busy:** the app waits 2, 4, 8 and 16 seconds and asks again each time.
 - **Age, gender, religion and looks are ignored:** they have no place in a CV.
 
 ## Tests
@@ -32,7 +33,12 @@ It reads a job ad and makes a clean list: the role, the company, the duties, and
 
 Then I ran it on the real AI, on 31 December. It read 10 of 10 job ads and refused the recipe. A typical ad took 5 seconds, and the slowest took 25. All 11 calls used 153 of the 10,000 free units for the day.
 
+On 2 January the live app stopped at its first step. The log showed that Cloudflare refused the calls, and the app gave up after less than 2 seconds. Most of the day's free units were still left, so Cloudflare was most likely just busy. Now the app waits and asks again. Cloudflare sends the same error when the free units of the day are used up, so the code reads the words of the error to tell the two apart.
+
 ## Questions I may be asked
+
+**What happens when the AI is busy?**
+The app tries again for about 35 seconds. Only then does it ask the person to try later.
 
 **Why check the reply if the AI already knows the format?**
 An AI can still get it wrong. A small check here stops a wrong list from spoiling the whole CV.

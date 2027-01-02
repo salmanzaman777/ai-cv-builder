@@ -11,7 +11,7 @@ import pytest
 from pypdf import PdfReader
 
 from app import config, schemas as sc
-from app.llm import ModelUnavailable
+from app.llm import FreeUnitsUsedUp, ModelUnavailable
 from tests.api.conftest import DATABASE, browser
 from tests.samples import CV_TEXT, JOB_TEXT
 from tests.test_reading import docx_with, pdf_with
@@ -178,6 +178,32 @@ async def test_a_model_failure_gives_503_and_the_work_is_kept(web, world):
     world.model.interviewer_answer = working
     view = (await web.post(f"/sessions/{session}/continue")).json()
     assert view["question"]["number"] == 2 and len(view["facts"]) == 1
+
+
+async def test_a_start_that_fails_does_not_count_and_says_what_is_true(web, world, monkeypatch):
+    monkeypatch.setattr(config, "NEW_CVS_PUBLIC", 1)
+    working = world.model.job_analyst
+
+    def broken(_):
+        raise ModelUnavailable("busy")
+
+    world.model.job_analyst = broken
+    reply = await start(web)
+    assert reply.status_code == 503 and "saved" not in reply.json()["message"]  # nothing is saved yet
+    world.model.job_analyst = working
+    assert (await start(web)).status_code == 201
+
+
+async def test_used_up_units_say_when_to_come_back(web, world):
+    session = (await start(web)).json()["id"]
+
+    def used_up(_):
+        raise FreeUnitsUsedUp("RateLimitError")
+
+    world.model.interviewer_answer = used_up
+    reply = await answer(web, session, 1)
+    assert reply.status_code == 429 and reply.json()["error"] == "daily_limit"
+    assert (await web.get(f"/sessions/{session}")).json()["stage"] == "stopped"
 
 
 async def test_daily_limits_and_the_review_code(web, monkeypatch):
