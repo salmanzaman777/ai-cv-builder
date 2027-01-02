@@ -3,6 +3,7 @@ import { api, ApiError } from "../api";
 import type { Visitor } from "../App";
 import { goTo } from "../hooks";
 import { Live } from "../parts/Small";
+import { Stage } from "../parts/Stage";
 import type { Review as ReviewData, View } from "../types";
 import { GapAnalysis } from "./GapAnalysis";
 import { Interview } from "./Interview";
@@ -64,12 +65,11 @@ export function Session({ id, visitor }: { id: string; visitor: Visitor }) {
 function Gone({ error, onRetry }: { error: ApiError; onRetry: () => void }) {
   const login = error.status === 401;
   return (
-    <section className="card narrow">
-      <h1>{login ? "Please log in" : error.status === 404 ? "Nothing here" : "One moment"}</h1>
+    <div className="night"><Stage title={login ? "Please log in" : error.status === 404 ? "Nothing here" : "One moment"}>
       <p>{error.message}</p>
       <button className="button" onClick={() => (login ? goTo("/account") : error.status === 404 ? goTo("/") : onRetry())}>
         {login ? "Log in" : error.status === 404 ? "Start a new CV" : "Try again"}
       </button>
-    </section>
+    </Stage></div>
   );
 }

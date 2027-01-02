@@ -16,6 +16,7 @@ It gives the app its screens for phone and computer: start, questions, review, r
 
 - `frontend/src/screens/`: one file for each screen
 - `frontend/src/api.ts`: the only file that talks to the server
+- `frontend/src/parts/Proof.tsx`: finds the person's own words behind each line of the CV, and shows them
 - `frontend/src/parts/SideBySide.tsx`: old and new lines with changed words marked
 - `frontend/src/parts/Stage.tsx`: the black top with the five steps
 - `frontend/src/app.css`: the look, made for phones first. All colours stand in its first lines
@@ -30,14 +31,19 @@ It gives the app its screens for phone and computer: start, questions, review, r
 - **The photo on the start page has a job:** a green thread shows that one line of the CV comes from the person's own words. Three sizes keep it fast.
 - **The person confirms the facts before any writing:** they stay in control. A bar counts the facts that go into the CV, by the same rule as the server.
 - **Two facts that disagree stand together at the top:** the person sees both and unticks the wrong one.
+- **A click on a line of the CV shows its proof:** the person's own words, where they said them, and who checked the line.
+- **No proof, no click:** if the page is not sure which words belong to a line, that line cannot be clicked. The page never guesses.
+- **Delete stands apart from the download buttons, and asks first:** nothing is lost by a wrong tap.
 - **Refused lines are shown, not hidden:** while the app works, they stand crossed out with the reason.
 - **The login pass sits in a cookie that scripts cannot read:** that makes it much harder to steal.
 
 ## Tests
 
-29 page tests pass. 14 of them came with the new look. The other 15 are unchanged, so they also show that the new look broke nothing.
+39 page tests pass. 24 of them came with the new look. The other 15 are unchanged, so they also show that the new look broke nothing.
 
-The new look comes in three parts. Part 1 is done: the frame, start, gap analysis and interview. Part 2 is done: your facts, and writing and checking.
+The new look came in three parts, and all are done: first the frame, start, gap analysis and interview. Then your facts, and writing and checking. Last the CV with its proof, the score and the small pages.
+
+The proof was also tried on the five CVs that the real AI wrote in evaluation v7. They have 72 clickable pieces, such as lines, headings and skills. Each one found its words.
 
 Part 2 also fixed two older faults on the facts page:
 
@@ -57,6 +63,9 @@ A later test found a bigger one: after the button "Read this job", the page went
 
 **How does the page know what to show?**
 It asks the server for the stage, such as "interview" or "done".
+
+**How does the proof work?**
+The server already sends the verdict of each line, with the facts that the line uses, and the person's words for each fact. A click finds the verdict with the same text, then its facts, then the words. Employers, dates and degrees have no verdict, because code prints them straight from the facts. No AI is asked again.
 
 **What if the internet drops?**
 The page says so. Finished steps are saved on the server and can go on. On the facts page, the changes stay in the boxes until they are sent.

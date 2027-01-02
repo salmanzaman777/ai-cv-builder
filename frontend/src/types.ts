@@ -10,6 +10,7 @@ export interface Question { number: number; of_up_to: number; text: string; why:
 export interface Chat { question: string; answer: string; saved: string[] }
 export interface Fact {
   id: string; kind: Kind; text: string; fixed: Record<string, string>; where: string; confirmed: boolean; contradicts: string;
+  quote?: string; under?: string; // the person's own words, and the job that this fact belongs to
 }
 export interface Contact { name: string; email: string; phone: string; place: string; link: string }
 export interface Score {

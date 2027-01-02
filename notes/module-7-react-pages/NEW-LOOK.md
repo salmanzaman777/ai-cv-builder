@@ -60,7 +60,7 @@ For the first two jobs, it turns three times in less than 5 seconds, and then re
 | Interview | The answer, then "Send" as soon as something is written |
 | Your facts | Two facts that disagree, if there are any. Then "Generate my CV" |
 | Writing and checking | The line "Working on the next step" |
-| Your CV | The first line that can be clicked, until the first click |
+| Your CV | The first line under a job, until the first click. Then the button "PDF" |
 
 Code decides what is next. People who switch off movement see the ring without the turning.
 
@@ -74,8 +74,8 @@ Code decides what is next. People who switch off movement see the ring without t
 | Interview | The question stands large on black. One box below it holds the answer and its buttons. The list of needs stays in view, and its bar fills when an answer shows a need. Older answers stay below |
 | Your facts | One row for each fact: keep it or not, the words, where they came from. Facts that disagree stand together at the top. A black bar at the bottom counts the facts kept and left out |
 | Writing and checking | All black. Left: each finished step, the newest first. Right: each checked line with its latest verdict, and refused lines crossed out with the reason |
-| Your CV | Click a line, and a panel shows the person's own words. The three designs, PDF, Word, Share and Delete stay. The preview uses the letters of the real file |
-| Score | One large number and five bars |
+| Your CV | Click a line, and a panel shows the person's own words. The three designs, PDF, Word and Share stay. Delete stands at the end of the page, away from the download buttons. The preview uses the letters of the real file |
+| Score | One large number, and a bar for each part that counts for this job |
 | Changes, letter, activity, my CVs, login | The same content in the new style |
 | Delete | The app's own question window instead of the browser's grey one |
 
@@ -114,7 +114,7 @@ Four rules keep it honest:
 ## Tests
 
 - The 15 page tests stay as they are.
-- New tests come first: the light stands on the right place, every colour can be read, a click shows the right words, a line without proof cannot be clicked, the steps show the right place, the counter counts, and Delete asks first.
+- New tests come first: the light stands on the right place, every colour can be read, a click shows the right words, a line without proof cannot be clicked, the steps show the right place, the counter counts, and Delete asks first. All of this is built and passes.
 - I look at every screen at 360, 768 and 1440 pixels, with invented people.
 
 ## Not now

@@ -233,7 +233,7 @@ test("a lost connection says so in plain words", async () => {
 const light = () => {
   const found = document.querySelectorAll(".sweep");
   expect(found).toHaveLength(1);
-  return found[0].closest("label, button")?.textContent;
+  return found[0].closest("label, button, [role=button]")?.textContent;
 };
 
 test("the light on the start page shows the first thing that is still missing", async () => {
@@ -378,6 +378,143 @@ test("the wait shows the steps after the interview, and the latest verdict of ea
   expect(within(lines).getByText("Azure-certified leader.").tagName).toBe("DEL");
   expect(within(lines).getByText("No certificate is mentioned.")).toBeInTheDocument();
   expect(within(lines).getByText("Ran a shop.").tagName).not.toBe("DEL");
+});
+
+/** A finished CV in which each line can be traced: two jobs that share one line, a degree, skills and languages. */
+const said = (id: string, kind: string, text: string, quote: string, more = {}) =>
+  ({ id, kind, text, quote, fixed: {}, under: "", where: "Question 1", confirmed: true, contradicts: "", ...more });
+const fine = (claim: string, fact_ids: string[], by = "fact_checker", supported = true) => ({ claim, fact_ids, by, supported, reason: "", attempt: 1 });
+const entry = (lines: string[], heading = "", dates = "") => ({ heading, dates, lines });
+const traced = {
+  ...done,
+  facts: [
+    said("F1", "job", "Manager at Example Shop", "I am manager at Example Shop", { fixed: { title: "manager", employer: "Example Shop" } }),
+    said("F2", "job", "Clerk at Example Mill", "Before that I was a clerk at Example Mill", { fixed: { title: "Clerk", employer: "Example Mill" } }),
+    said("F3", "duty", "Count the stock", "I count all the stock on Mondays", { under: "F1", where: "Question 4" }),
+    said("F4", "duty", "Counted the stock", "At the mill I counted <b>every</b> box", { under: "F2", where: "CV" }),
+    said("F5", "skill", "Excel", "I use Excel daily"), said("F6", "skill", "Word", "and Word for letters"),
+    said("F7", "language", "Urdu", "I speak Urdu and English"), said("F8", "language", "English", "I speak Urdu and English"),
+    said("F9", "education", "BCom", "BCom, Example College", { fixed: { name: "BCom", place: "Example College" }, where: "Your review" })],
+  document: { name: "Sana Sample", contact: [], sections: [
+    { title: "Summary", entries: [entry(["Shop manager. Skilled in Excel."])] },
+    { title: "Experience", entries: [entry(["Counted stock.", "Won a prize."], "Manager, Example Shop"), entry(["Counted stock."], "Clerk, Example Mill")] },
+    { title: "Education", entries: [entry([], "BCom, Example College", "2020")] },
+    { title: "Skills", entries: [entry(["Excel, Word"])] },
+    { title: "Languages", entries: [entry(["Urdu, English"])] }] } };
+const verdicts = [fine("Shop manager.", ["F1"]), fine("Skilled in Excel.", ["F5"]), fine("Counted stock.", ["F3"]), fine("Counted stock.", ["F4"], "code"),
+  fine("Won a prize.", ["F3"], "fact_checker", false), fine("Excel.", ["F5"]), fine("Word", ["F6"])];
+const openTraced = async () => {
+  server["GET /sessions/s1"] = [200, traced];
+  server["GET /sessions/s1/activity"] = [200, { ...activity, verdicts }];
+  const user = open("/cv/s1");
+  await screen.findAllByRole("button", { name: "Counted stock." });
+  return { user, panel: screen.getByRole("complementary"), line: (name: string, n = 0) => screen.getAllByRole("button", { name })[n] };
+};
+
+test("a click on a line shows the words behind it, and the same line in another job shows other words", async () => {
+  const { user, panel, line } = await openTraced();
+  await user.click(line("Counted stock."));
+  expect(panel).toHaveTextContent("I count all the stock on Mondays");
+  expect(panel).toHaveTextContent("Your answer to question 4");
+  expect(panel).toHaveTextContent("The Fact-Checker");
+  expect(line("Counted stock.")).toHaveAttribute("aria-expanded", "true");
+  await user.click(line("Counted stock.", 1));
+  expect(panel).toHaveTextContent("At the mill I counted <b>every</b> box"); // shown as text, never run
+  expect(panel).toHaveTextContent("Your old CV");
+  expect(panel).not.toHaveTextContent("Mondays");
+  expect(panel).not.toHaveTextContent("The Fact-Checker"); // code checked this one alone
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  expect(panel).not.toHaveTextContent("At the mill");
+});
+
+test("the proof also opens with the keyboard, and after Close the keyboard is back on the line", async () => {
+  const { user, panel, line } = await openTraced();
+  line("Word").focus();
+  await user.keyboard("{Enter}");
+  expect(panel).toHaveTextContent("and Word for letters");
+  await user.click(screen.getByRole("button", { name: "Close" }));
+  expect(line("Word")).toHaveFocus();
+});
+
+test("a line without proof cannot be clicked", async () => {
+  await openTraced();
+  expect(screen.getByText("Won a prize.")).toBeInTheDocument(); // its only verdict says no
+  expect(screen.queryByRole("button", { name: "Won a prize." })).not.toBeInTheDocument();
+});
+
+test("sentences, skills, languages and headings each show their own words", async () => {
+  const { user, panel, line } = await openTraced();
+  for (const [name, words] of [["Shop manager.", "I am manager at Example Shop"], ["Skilled in Excel.", "I use Excel daily"], ["Word", "and Word for letters"],
+    ["English", "I speak Urdu and English"], ["Manager, Example Shop", "I am manager at Example Shop"], ["BCom, Example College", "BCom, Example College"]]) {
+    await user.click(line(name));
+    expect(panel).toHaveTextContent(words);
+  }
+  expect(panel).toHaveTextContent("The Writer cannot change it");
+  expect(panel).toHaveTextContent("What you wrote on the page Your facts");
+});
+
+test("without a job, the light stands on the first line that has a proof", async () => {
+  server["GET /sessions/s1"] = [200, { ...traced, document: { ...traced.document, sections: traced.document.sections.filter((s) => s.title !== "Experience") } }];
+  server["GET /sessions/s1/activity"] = [200, { ...activity, verdicts }];
+  open("/cv/s1");
+  await screen.findByRole("button", { name: "Shop manager." });
+  expect(light()).toBe("Shop manager.");
+});
+
+test("the light stands on the first line of the first job, and after one click it moves to the PDF", async () => {
+  const { user, line } = await openTraced();
+  expect(light()).toBe("Counted stock.");
+  await user.click(line("Word"));
+  light();
+  expect(screen.getByRole("link", { name: "PDF" }).querySelector(".sweep")).not.toBeNull();
+});
+
+test("the score has a bar for each part that counts", async () => {
+  const none = { ...score(78), parts: { ...score(78).parts, nice_to_haves: 0 }, out_of: { ...score(78).out_of, nice_to_haves: 0 } };
+  server["GET /sessions/s1"] = [200, { ...done, report: { ...report, score_after: none } }];
+  const user = open("/cv/s1");
+  await user.click(await screen.findByRole("tab", { name: "Score" }));
+  expect(screen.getAllByRole("meter").map((m) => m.getAttribute("aria-label"))).toEqual(["Must-haves", "Sections", "Length", "Format"]);
+  expect(screen.getByRole("meter", { name: "Must-haves" })).toHaveAttribute("value", "40");
+  expect(screen.getByRole("meter", { name: "Must-haves" })).toHaveAttribute("max", "60");
+});
+
+test("nothing is deleted before the person says yes", async () => {
+  server["GET /sessions/s1"] = [200, done];
+  server["DELETE /sessions/s1"] = [204, null];
+  const user = open("/cv/s1");
+  await user.click(await screen.findByRole("button", { name: "Delete this CV" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Keep it" }));
+  expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  expect(sent("DELETE /sessions/s1")).toHaveLength(0);
+  await user.click(screen.getByRole("button", { name: "Delete this CV" }));
+  await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Yes, delete it" }));
+  await waitFor(() => expect(sent("DELETE /sessions/s1")).toHaveLength(1));
+  expect(await screen.findByRole("button", { name: "Read this job" })).toBeInTheDocument();
+});
+
+test("when a CV cannot be deleted, the page says so, also beside a letter", async () => {
+  server["GET /sessions/s1"] = [200, { ...done, letter: { paragraphs: ["Dear Hiring Manager,"], removed: [] } }];
+  server["DELETE /sessions/s1"] = [503, { error: "busy", message: "The server is busy. Try again." }];
+  const user = open("/cv/s1");
+  await user.click(await screen.findByRole("tab", { name: "Cover letter" }));
+  await user.click(screen.getByRole("button", { name: "Delete this CV" }));
+  await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
+  expect(await screen.findByText("The server is busy. Try again.")).toBeInTheDocument();
+});
+
+test("the list of CVs asks first and names the CV, and the account has its own question", async () => {
+  server["GET /auth/me"] = [200, { guest: false }];
+  server["GET /sessions"] = [200, [{ id: "s1", path: "B", created_at: "2026-12-31T09:00:00+00:00", role: "Cloud Manager", stage: "done", score: 78 }]];
+  server["DELETE /sessions/s1"] = [204, null];
+  const user = open("/mine");
+  await user.click(await screen.findByRole("button", { name: "Delete my account and everything in it" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("all your CVs and your account");
+  await user.click(screen.getByRole("button", { name: "Keep it" }));
+  await user.click(screen.getByRole("button", { name: "Delete Cloud Manager" }));
+  expect(screen.getByRole("dialog")).toHaveTextContent("Cloud Manager");
+  await user.click(screen.getByRole("button", { name: "Yes, delete it" }));
+  await waitFor(() => expect(calls.filter((c) => c.key.startsWith("DELETE")).map((c) => c.key)).toEqual(["DELETE /sessions/s1"]));
 });
 
 /** How clearly a colour stands out from another: 1 is not at all, 21 is black on white. Small text needs 4.5, a thick line 3. */
