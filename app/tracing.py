@@ -1,7 +1,8 @@
-"""Sends times, tokens and errors to Langfuse, never CV text.
+"""Sends times, tokens and the names of errors to Langfuse, never CV text.
 
 Two barriers: the app passes the word "hidden" in place of any text, and one masking
 function replaces every text field again just before a trace leaves the app.
+The mask cannot reach a whole error, so a failed call sends only the error's name.
 """
 
 import asyncio
@@ -60,6 +61,7 @@ def traced_call(agent: str, model: str):
 
     labels = trace_labels.get()
     path = labels.get("path", "none")
+    failed = None
     with (
         propagate_attributes(session_id=labels.get("session", "none"), tags=[f"path-{path}"],
                              trace_name=labels.get("action", "call")),
@@ -67,7 +69,14 @@ def traced_call(agent: str, model: str):
             name=agent, as_type="generation", model=model, input=HIDDEN, output=HIDDEN,
             metadata={"path": path}) as call,
     ):
-        yield call.update
+        try:
+            yield call.update
+        except Exception as error:  # the AI host may repeat the CV in its error, so send only names
+            failed = error
+            names = [type(e).__name__ for e in (error, error.__cause__) if e]
+            call.update(level="ERROR", metadata={"error": ", ".join(names)})
+    if failed:  # raised out here, because Langfuse saves every error that it sees in full
+        raise failed
 
 
 async def flush() -> None:
