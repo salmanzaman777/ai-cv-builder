@@ -10,7 +10,7 @@ It gives the app its screens for phone and computer: start, questions, review, r
 
 1. The pages are built with React.
 2. The server says which stage a CV is in, and the page shows that screen. So a reload never loses the place.
-3. While the agents work, the page asks for news every 3 seconds and shows each step.
+3. While the agents work, the page asks for news every 3 seconds. It shows each step and the verdict of each line.
 
 ## Main files
 
@@ -28,14 +28,21 @@ It gives the app its screens for phone and computer: start, questions, review, r
 - **The ring of light has a reason:** it shows what can be used, what comes next, or that the app is working. It turns three times and then rests.
 - **Lighter blue, but still easy to read:** a test checks the contrast of every pair of colours.
 - **The photo on the start page has a job:** a green thread shows that one line of the CV comes from the person's own words. Three sizes keep it fast.
-- **The person confirms the facts before any writing:** they stay in control.
+- **The person confirms the facts before any writing:** they stay in control. A bar counts the facts that go into the CV, by the same rule as the server.
+- **Two facts that disagree stand together at the top:** the person sees both and unticks the wrong one.
+- **Refused lines are shown, not hidden:** while the app works, they stand crossed out with the reason.
 - **The login pass sits in a cookie that scripts cannot read:** that makes it much harder to steal.
 
 ## Tests
 
-21 page tests pass. Six of them came with the new look and check the light on the next step, the five steps, the older answers, the colours and the photo. The other 15 are unchanged, so they also show that the new look broke nothing.
+29 page tests pass. 14 of them came with the new look. The other 15 are unchanged, so they also show that the new look broke nothing.
 
-The new look comes in three parts. Part 1 is done: the frame, start, gap analysis and interview.
+The new look comes in three parts. Part 1 is done: the frame, start, gap analysis and interview. Part 2 is done: your facts, and writing and checking.
+
+Part 2 also fixed two older faults on the facts page:
+
+- When the server refused the facts, or the connection was lost, everything the person had typed was gone. Now it stays in the boxes.
+- The Enter key in a small box started the writing by accident. Now only the button starts it.
 
 The first test on the live app showed four small things, and all are fixed:
 
@@ -52,7 +59,7 @@ A later test found a bigger one: after the button "Read this job", the page went
 It asks the server for the stage, such as "interview" or "done".
 
 **What if the internet drops?**
-The page says so. The work is saved on the server and can go on.
+The page says so. Finished steps are saved on the server and can go on. On the facts page, the changes stay in the boxes until they are sent.
 
 **What if a CV holds harmful code?**
 It is shown as plain text and never runs.

@@ -26,12 +26,15 @@ export function Session({ id, visitor }: { id: string; visitor: Visitor }) {
   const screen = sent ? "working" : view?.report ? "results" : view?.stage;
   useEffect(() => { if (screen && screen !== "interview") window.scrollTo(0, 0); }, [screen]);
 
-  if (error) return <Gone error={error} onRetry={load} />;
+  // On the facts page, a lost connection takes nothing away: the reason stands there, and the person can send again.
+  const canStay = view?.stage === "review" && error?.status === 0;
+  if (error && !canStay) return <Gone error={error} onRetry={load} />;
   if (!view) return <section className="stage"><Live>Opening your CV…</Live></section>;
 
   // The writing runs on the server. This page only starts it and then watches.
   const start = (work: () => Promise<View>) => {
     setProblem("");
+    setError(null);
     work().then((v) => { setView(v); setSent(null); }).catch((e: ApiError) => {
       setSent(null);
       setProblem(e.message);
@@ -43,13 +46,18 @@ export function Session({ id, visitor }: { id: string; visitor: Visitor }) {
     start(() => api.makeCv(id, review));
   };
 
-  if (sent) return <Working id={id} mine problem="" onDone={load} onContinue={() => {}} />;
+  if (sent || view.stage === "review") return (
+    <>
+      {sent && <Working id={id} mine problem="" onDone={load} onContinue={() => {}} />}
+      {/* stays alive while the server works: if the server refuses the facts, nothing that was typed is lost */}
+      <div hidden={!!sent}><Review view={view} problem={problem} onSend={generate} /></div>
+    </>
+  );
   if (view.report && view.document) return <Results view={view} visitor={visitor} onView={setView} />;
   if (view.stage === "interview" && view.path === "B" && !view.chat.length && !seenGaps) {
     return <GapAnalysis view={view} onNext={() => setSeenGaps(true)} />;
   }
   if (view.stage === "interview" && view.question) return <Interview view={view} onView={setView} />;
-  if (view.stage === "review") return <Review view={view} problem={problem} onSend={generate} />;
   return <Working id={id} mine={false} problem={problem} onDone={load} onContinue={() => start(() => api.carryOn(id))} />;
 }
 

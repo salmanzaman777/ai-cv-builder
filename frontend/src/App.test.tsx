@@ -277,6 +277,109 @@ test("older answers stand below, the newest first, and the needs are counted", a
   expect(screen.getByRole("heading", { name: "You show 1 of 2 needs" })).toBeInTheDocument();
 });
 
+test("the bar on the facts page counts what goes into the CV", async () => {
+  server["GET /sessions/s1"] = [200, review];
+  const user = open("/cv/s1");
+  await screen.findByRole("button", { name: "Generate my CV" });
+  const bar = screen.getByRole("status");
+  expect(bar).toHaveTextContent("1 fact kept, 1 left out");
+  await user.click(screen.getByRole("checkbox", { name: "Keep: Married" }));
+  await user.type(screen.getByLabelText(/One fact on each line/), "I speak Urdu{Enter}{Enter}I speak English");
+  expect(bar).toHaveTextContent("4 facts kept, 0 left out");
+  await user.clear(screen.getByRole("textbox", { name: "What you did" })); // the server leaves out an empty fact too
+  expect(bar).toHaveTextContent("3 facts kept, 1 left out");
+});
+
+test("two facts that disagree stand together, and the light waits there until one is left out", async () => {
+  const facts = [review.facts[0], review.facts[1], { ...review.facts[0], id: "F3", text: "I ran two shops", contradicts: "F1" }];
+  server["GET /sessions/s1"] = [200, { ...review, facts }];
+  const user = open("/cv/s1");
+  const pair = await screen.findByRole("region", { name: "Which one is right?" });
+  expect(within(pair).getAllByRole("checkbox").map((c) => c.getAttribute("aria-label"))).toEqual(["Keep: I ran a shop", "Keep: I ran two shops"]);
+  expect(screen.getAllByRole("checkbox")).toHaveLength(3); // no fact stands on the page twice
+  light();
+  expect(pair.querySelector(".sweep")).not.toBeNull();
+  await user.click(within(pair).getByRole("checkbox", { name: "Keep: I ran a shop" }));
+  expect(light()).toBe("Generate my CV");
+});
+
+test("what the person typed is still there when the server refuses the facts", async () => {
+  server["GET /sessions/s1"] = [200, review];
+  server["POST /sessions/s1/cv"] = [422, { error: "choose_one", message: "Two of your facts disagree." }];
+  const user = open("/cv/s1");
+  await user.type(await screen.findByRole("textbox", { name: "What you did" }), " for two years");
+  await user.type(screen.getByLabelText(/One fact on each line/), "I speak Urdu");
+  await user.click(screen.getByRole("button", { name: "Generate my CV" }));
+  expect(await screen.findByText("Two of your facts disagree.")).toBeInTheDocument();
+  expect(screen.getByRole("textbox", { name: "What you did" })).toHaveValue("I ran a shop for two years");
+  expect(screen.getByLabelText(/One fact on each line/)).toHaveValue("I speak Urdu");
+});
+
+test("a lost connection on the facts page loses nothing, and the facts can be sent again", async () => {
+  let online = true;
+  const gone = () => { throw new TypeError("Failed to fetch"); };
+  server["GET /sessions/s1"] = () => (online ? [200, review] : gone());
+  server["POST /sessions/s1/cv"] = () => (online ? [201, done] : gone());
+  const user = open("/cv/s1");
+  await user.type(await screen.findByRole("textbox", { name: "What you did" }), " for two years");
+  online = false;
+  await user.click(screen.getByRole("button", { name: "Generate my CV" }));
+  expect(await screen.findByText(/The connection was lost/)).toBeInTheDocument();
+  await waitFor(() => expect(sent("GET /sessions/s1")).toHaveLength(2));
+  expect(screen.getByRole("textbox", { name: "What you did" })).toHaveValue("I ran a shop for two years");
+  online = true;
+  await user.click(screen.getByRole("button", { name: "Generate my CV" }));
+  expect(await screen.findByRole("heading", { name: "Your CV is ready" })).toBeInTheDocument();
+});
+
+test("the Enter key in a small box on the facts page does not start the writing", async () => {
+  server["GET /sessions/s1"] = [200, review];
+  server["POST /sessions/s1/cv"] = [201, done];
+  const user = open("/cv/s1");
+  await user.type(await screen.findByRole("textbox", { name: "Name" }), "r{Enter}");
+  expect(sent("POST /sessions/s1/cv")).toHaveLength(0);
+  expect(screen.getByRole("textbox", { name: "Name" })).toHaveValue("Sana Sampler");
+});
+
+test("work that stopped does not say that it goes on", async () => {
+  server["GET /sessions/s1"] = [200, { ...review, stage: "stopped" }];
+  server["GET /sessions/s1/activity"] = [200, { ...activity, stage: "stopped" }];
+  open("/cv/s1");
+  expect(await screen.findByText(/The work stopped/)).toBeInTheDocument();
+  expect(light()).toBe("Continue");
+  expect(screen.queryByText(/The work goes on/)).not.toBeInTheDocument();
+});
+
+test("a job is fixed in its own boxes, and each box holds one line", async () => {
+  const job = { ...review.facts[0], id: "F3", kind: "job", text: "Manager at Example Shop", fixed: { title: "Manager", employer: "Example Shop", start: "2020", end: "" } };
+  server["GET /sessions/s1"] = [200, { ...review, facts: [job] }];
+  server["POST /sessions/s1/cv"] = [201, done];
+  const user = open("/cv/s1");
+  await user.type(await screen.findByRole("textbox", { name: "Title" }), "{Enter}of two shops");
+  await user.type(screen.getByRole("textbox", { name: "To" }), "2022");
+  await user.click(screen.getByRole("button", { name: "Generate my CV" }));
+  const body = sent("POST /sessions/s1/cv")[0].body as { facts: unknown };
+  expect(body.facts).toEqual([{ id: "F3", confirmed: true, fixed: { title: "Manager of two shops", employer: "Example Shop", start: "2020", end: "2022" } }]);
+});
+
+test("the wait shows the steps after the interview, and the latest verdict of each line", async () => {
+  const step = (who: string, said: string) => ({ who, said, agent: true, seconds: 1 });
+  const verdict = (claim: string, supported: boolean, attempt: number, reason = "") => ({ claim, supported, attempt, reason, fact_ids: ["F1"], by: "fact_checker" });
+  server["GET /sessions/s1"] = [200, { ...review, stage: "working" }];
+  server["GET /sessions/s1/activity"] = [200, { stage: "working", letter_verdicts: [],
+    steps: [step("Job analyst", "3 must-haves"), step("Interviewer", "Question 1: saved 1 fact"), step("Writer", "Try 1: wrote 2 lines"), step("Fact-Checker", "Refused 2 of 2 lines")],
+    verdicts: [verdict("Ran a shop.", false, 1, "Not sure."), verdict("Azure-certified leader.", false, 1, "No certificate is mentioned."), verdict("Ran a shop.", true, 2)] }];
+  open("/cv/s1");
+  expect(await screen.findByRole("heading", { name: "1 line passed, 1 refused" })).toBeInTheDocument();
+  const steps = screen.getByRole("list", { name: "Finished steps" });
+  expect(within(steps).getAllByRole("listitem").map((i) => i.querySelector("b")!.textContent)).toEqual(["Fact-Checker", "Writer"]);
+  const lines = screen.getByRole("list", { name: "Lines checked" });
+  expect(within(lines).getAllByRole("listitem")).toHaveLength(2);
+  expect(within(lines).getByText("Azure-certified leader.").tagName).toBe("DEL");
+  expect(within(lines).getByText("No certificate is mentioned.")).toBeInTheDocument();
+  expect(within(lines).getByText("Ran a shop.").tagName).not.toBe("DEL");
+});
+
 /** How clearly a colour stands out from another: 1 is not at all, 21 is black on white. Small text needs 4.5, a thick line 3. */
 const contrast = (a: string, b: string) => {
   const light = (name: string) => {

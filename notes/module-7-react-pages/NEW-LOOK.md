@@ -72,8 +72,8 @@ Code decides what is next. People who switch off movement see the ring without t
 | Start | The photo from my plan shows what the app makes: a finished CV and a letter. A green thread goes from "Checked against Sana's own words" to one line of that CV. The form lies on the lower edge of the photo. Below it, an example shows the words behind that same line, then time, files and privacy |
 | Gap analysis | The needs of the job with a bar that shows how many are met |
 | Interview | The question stands large on black. One box below it holds the answer and its buttons. The list of needs stays in view, and its bar fills when an answer shows a need. Older answers stay below |
-| Your facts | One line for each fact. A black bar at the bottom counts the facts kept and left out |
-| Writing and checking | All black. Left: each agent's finished step. Right: each checked line, and refused lines crossed out with the reason |
+| Your facts | One row for each fact: keep it or not, the words, where they came from. Facts that disagree stand together at the top. A black bar at the bottom counts the facts kept and left out |
+| Writing and checking | All black. Left: each finished step, the newest first. Right: each checked line with its latest verdict, and refused lines crossed out with the reason |
 | Your CV | Click a line, and a panel shows the person's own words. The three designs, PDF, Word, Share and Delete stay. The preview uses the letters of the real file |
 | Score | One large number and five bars |
 | Changes, letter, activity, my CVs, login | The same content in the new style |

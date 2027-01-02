@@ -41,16 +41,13 @@ export function Needs({ matches }: { matches: Match[] }) {
 }
 
 /** What each agent and each code step did. */
-export function Steps({ steps }: { steps: Step[] }) {
-  return (
-    <ol className="steps-done">
-      {steps.map((s, n) => (
-        <li key={n} className={s.agent ? "agent" : "code"}>
-          <b>{s.who}</b> <span>{s.said}</span> <small>{s.agent ? `${(s.seconds ?? 0).toFixed(1)} s` : "code"}</small>
-        </li>
-      ))}
-    </ol>
-  );
+export function Steps({ steps, newestFirst = false }: { steps: Step[]; newestFirst?: boolean }) {
+  const rows = steps.map((s, n) => (
+    <li key={n} className={s.agent ? "agent" : "code"}>
+      <b>{s.who}</b> <span>{s.said}</span> <small>{s.agent ? `${(s.seconds ?? 0).toFixed(1)} s` : "code"}</small>
+    </li>
+  ));
+  return <ol className="steps-done" aria-label="Finished steps">{newestFirst ? rows.reverse() : rows}</ol>;
 }
 
 export function Live({ children }: { children: ReactNode }) {
