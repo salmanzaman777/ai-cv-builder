@@ -7,6 +7,7 @@ Portfolio Project 2, Agentic AI, Cohort 35. Instructor: Osama Izhar.
 - **API page:** the same address with `/docs`
 - **Why it is built this way:** [DESIGN.md](DESIGN.md)
 - **Proof for each guardrail and edge case:** [docs/evidence](docs/evidence/README.md)
+- **How AI helped me build it:** [AI_USAGE.md](AI_USAGE.md)
 
 ## What it does
 
